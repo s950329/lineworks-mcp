@@ -88,6 +88,8 @@ macOS에서는 로그인 정보를 키체인에 저장합니다. Linux에서는 
 }
 ```
 
+웹훅 URL에 키가 들어갈 수 있으므로 본인만 읽을 수 있게 설정하세요: `chmod 600 ~/.config/lineworks-mcp/config.json`.
+
 패키지 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh

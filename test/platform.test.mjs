@@ -138,6 +138,27 @@ test('doctor checks installed paths, cache, stale watcher, last delivery, legacy
   assert.ok(!text.includes('private-sample-token'));
 });
 
+test('doctor checks each service with its own installed settings', async t => {
+  const daemonDir = home(t), watchDir = home(t);
+  const installed = {
+    daemon: { installed: true, running: true, pid: 1, env: { LW_STATE_DIR: daemonDir, LW_KEYCHAIN_SERVICE: 'daemon-service', LW_API_PORT: '19001' } },
+    watch: { installed: true, running: true, pid: 2, env: { LW_STATE_DIR: watchDir, LW_API_PORT: '19002', LW_CONFIG: path.join(watchDir, 'c.json') } },
+  };
+  const seen = [];
+  await diagnose({ env: {}, services: { status: name => installed[name] },
+    storage(args) {
+      seen.push(['storage', args.env.LW_KEYCHAIN_SERVICE, args.env.LW_CONFIG]);
+      return { present: () => true };
+    },
+    readStatus: async settings => {
+      seen.push(['status', settings.LW_STATE_DIR, settings.LW_API_PORT, settings.LW_CONFIG]);
+      return { connected: true, login_state: 'ready', websocket: { connected: true }, local_cache: {} };
+    },
+  });
+  // The local key and port of one service are never sent with the other's settings.
+  assert.deepEqual(seen, [['status', daemonDir, '19001', undefined], ['storage', 'daemon-service', undefined]]);
+});
+
 test('local RPC client sends only a local bearer token to the configured loopback port', async t => {
   const dir = home(t);
   fs.writeFileSync(path.join(dir, 'api-token'), 'sample-local-key\n');

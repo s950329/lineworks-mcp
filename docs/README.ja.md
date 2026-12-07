@@ -88,6 +88,8 @@ macOS ではログイン情報をキーチェーンに保存します。Linux �
 }
 ```
 
+Webhook の URL には鍵が含まれることがあるため、ファイルを自分だけが読めるようにしてください：`chmod 600 ~/.config/lineworks-mcp/config.json`。
+
 パッケージのディレクトリで以下を実行します。
 
 ```sh

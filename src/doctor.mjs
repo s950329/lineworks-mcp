@@ -33,8 +33,9 @@ export async function diagnose({ env = process.env, services = serviceManager({ 
   }
   const daemon = inspect('daemon');
   const watch = inspect('watch');
-  const daemonEnv = { ...watch.env, ...daemon.env, ...env };
-  const watchEnv = { ...daemon.env, ...watch.env, ...env };
+  // Each service is checked with its own installed settings, overridden only by this command's environment.
+  const daemonEnv = { ...daemon.env, ...env };
+  const watchEnv = { ...watch.env, ...env };
   const label = svc => svc.running ? 'running' + (svc.pid ? ' (PID ' + svc.pid + ')' : '')
     : svc.installed ? 'installed, stopped' : 'not installed';
   lines.push('Daemon service: ' + label(daemon));

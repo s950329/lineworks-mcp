@@ -838,11 +838,13 @@ export class LineWorksBridge extends EventEmitter {
       return typeof extras === 'string' ? extras : '{}';
     }
     const inner = parsed?.referenceMessageInfo;
-    if (inner && ((inner.messageStatusType && inner.messageStatusType !== 'NORMAL') ||
-        (inner.messageNo && this.store.isRecalled(chNo, Number(inner.messageNo))))) {
-      parsed = { ...parsed, referenceMessageInfo: { ...inner, content: '', extras: '{}', messageStatusType: inner.messageStatusType || 'RECALLED' } };
+    if (!inner) return JSON.stringify(parsed);
+    if ((inner.messageStatusType && inner.messageStatusType !== 'NORMAL') ||
+        (inner.messageNo && this.store.isRecalled(chNo, Number(inner.messageNo)))) {
+      return JSON.stringify({ ...parsed, referenceMessageInfo: { ...inner, content: '', extras: '{}', messageStatusType: inner.messageStatusType || 'RECALLED' } });
     }
-    return JSON.stringify(parsed);
+    // Quotes can nest: check every level the quoted message carries.
+    return JSON.stringify({ ...parsed, referenceMessageInfo: { ...inner, extras: this._withoutRecalledQuote(chNo, inner.extras) } });
   }
 
   /** Download a message's image or file and return the local path (URL built as the web client's assembleFileUrl). */

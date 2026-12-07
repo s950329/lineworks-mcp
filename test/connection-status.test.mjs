@@ -92,7 +92,8 @@ test('doctor and an MCP client report the same account through the installed ent
   const env = await fixture(t, (req, res) => res.end(JSON.stringify({ result: sample })));
   const entry = fileURLToPath(new URL('../bin/lineworks-mcp.mjs', import.meta.url));
   const { stdout } = await promisify(execFile)(process.execPath, [entry, 'doctor'], {
-    env: { ...process.env, ...env },
+    // A separate home keeps services installed on this computer out of the check.
+    env: { ...process.env, ...env, HOME: env.LW_STATE_DIR },
   });
   assert.match(stdout, /Account: Example/);
   const client = new Client({ name: 'sample-client', version: '1' });

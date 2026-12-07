@@ -582,6 +582,27 @@ test('quoting a reply never resends the text of a recalled message that reply qu
   assert.ok(!sent.includes('secret text'));
 });
 
+test('quoting a reply chain never resends a recalled message at any depth', async (t) => {
+  const { bridge } = fakeBridge(t, { lastNo: null, range });
+  bridge.store.upsertMessages([{ ...msg(5), messageStatusType: 'DELETED' }], CH);
+  // Message 7 quotes 6, which quotes 5 (recalled). The server still carries 5's text inside 6's quote.
+  const levelA = { messageNo: 5, content: 'secret text', extras: JSON.stringify({ resourcepath: '/k/oneapp/secret-file.png' }) };
+  const levelB = { messageNo: 6, content: 'middle reply', extras: JSON.stringify({ referenceMessageInfo: levelA }) };
+  const quoting = { ...msg(7), messageTypeCode: 37, extras: JSON.stringify({ referenceMessageInfo: levelB }) };
+  const post = bridge._post;
+  bridge._post = async (pathname, payload) =>
+    pathname.includes('getMessageListByNoList') ? { result: [quoting] } : post(pathname, payload);
+  let sent = '';
+  bridge._apiForm = async (_pathname, body) => {
+    sent = decodeURIComponent(String(body));
+    throw new Error('stop after capturing the request');
+  };
+  await assert.rejects(bridge.sendMessage(CH, 'Got it', { replyToMessageNo: 7 }));
+  assert.ok(sent.includes('middle reply'));
+  assert.ok(!sent.includes('secret text'));
+  assert.ok(!sent.includes('secret-file'));
+});
+
 test('an attachment recalled during its download is not saved', async (t) => {
   const { bridge } = fakeBridge(t, { lastNo: null, range });
   const post = bridge._post;

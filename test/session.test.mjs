@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { WebSocketServer } from 'ws';
+import { credentialStore } from '../src/credentials.mjs';
 import { pickCookies, pushHostFrom } from '../src/login.mjs';
 import { RealtimeClient } from '../src/realtime.mjs';
 import { LineWorksSession, SessionExpiredError, TooLargeError } from '../src/session.mjs';
@@ -19,9 +23,19 @@ const creds = {
   ],
 };
 
+// Same compare-and-save contract as credentialStore().update, without the lock.
+function withUpdate(storage) {
+  storage.update = (deviceId, r) => {
+    if (storage.load()?.deviceId !== deviceId) return false;
+    storage.save(r);
+    return true;
+  };
+  return storage;
+}
+
 function memoryStorage(record = null) {
   const saved = [];
-  return { saved, load: () => saved.at(-1) ?? record, save: (r) => saved.push(structuredClone(r)) };
+  return withUpdate({ saved, load: () => saved.at(-1) ?? record, save: (r) => saved.push(structuredClone(r)) });
 }
 
 function serve(handler) {
@@ -223,7 +237,7 @@ test('the daemon refuses a custom state directory that others can write', async 
 test('a failed save of a refreshed sign-in keeps the response and retries later', () => {
   let fail = true;
   const saved = [];
-  const s = new LineWorksSession(creds, { load: () => creds, save: (r) => { if (fail) throw new Error('locked'); saved.push(r); } });
+  const s = new LineWorksSession(creds, withUpdate({ load: () => creds, save: (r) => { if (fail) throw new Error('locked'); saved.push(r); } }));
   assert.doesNotThrow(() => s._applySetCookies(['NEO_SES=neo2; Domain=.worksmobile.com; Path=/']));
   assert.equal(s.getCookie('NEO_SES'), 'neo2');
   fail = false;
@@ -232,18 +246,39 @@ test('a failed save of a refreshed sign-in keeps the response and retries later'
   assert.equal(saved[0].cookies.find((c) => c.name === 'NEO_SES').value, 'neo2');
 });
 
-test('a pending update from a replaced sign-in never overwrites the new sign-in', () => {
-  let stored = creds;
+test('a pending update from a replaced sign-in never overwrites the new sign-in', (t) => {
+  // Real secure-storage wrapper (with its lock) over a fake system keychain.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lw-lock-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  let value = "";
   let fail = true;
-  const storage = { load: () => stored, save: (r) => { if (fail) throw new Error('locked'); stored = structuredClone(r); } };
+  const keychain = credentialStore({ platform: 'linux', env: { LW_STATE_DIR: dir }, run: (name, args, opts) => {
+    if (args[0] === 'store') {
+      if (fail) return { status: null, stderr: '' };
+      value = opts.input;
+    }
+    return { status: 0, stdout: value };
+  } });
+  const storage = { ...keychain, get stored() { return keychain.load(); } };
+  fail = false;
+  keychain.save(creds);
+  fail = true;
   const old = new LineWorksSession(creds, storage);
   old._applySetCookies(['NEO_SES=neo2; Domain=.worksmobile.com; Path=/']);
   const fresh = { ...creds, deviceId: '7-new' };
-  stored = fresh; // The user signs in again.
   fail = false;
+  storage.save(fresh); // The user signs in again.
   old._applySetCookies([]);
   old._applySetCookies(['NEO_SES=neo3; Domain=.worksmobile.com; Path=/']);
-  assert.equal(stored, fresh);
+  assert.deepEqual({ ...storage.stored, savedAt: undefined }, { ...fresh, savedAt: undefined });
+  // A lock left by a crashed process is cleared once it is stale.
+  assert.deepEqual(fs.readdirSync(dir), []);
+  const stale = path.join(dir, '.credential-' + Buffer.from('lineworks-mcp').toString('hex') + '.lock');
+  fs.mkdirSync(stale);
+  fs.utimesSync(stale, new Date(0), new Date(0));
+  assert.equal(keychain.update('7-new', { ...fresh, userNo: 8 }), true);
+  assert.equal(storage.stored.userNo, 8);
+  assert.equal(fs.existsSync(stale), false);
 });
 
 test('a missing or outdated stored sign-in reports expired instead of starting', async (t) => {

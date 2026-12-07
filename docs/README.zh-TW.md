@@ -88,6 +88,8 @@ macOS 的登入資料存放在鑰匙圈。Linux 使用桌面工作階段的 Secr
 }
 ```
 
+webhook 網址可能含金鑰，請把檔案設成只有你能讀：`chmod 600 ~/.config/lineworks-mcp/config.json`。
+
 在套件目錄執行以下指令。
 
 ```sh

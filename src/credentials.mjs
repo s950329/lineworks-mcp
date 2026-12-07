@@ -1,4 +1,34 @@
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { stateDirectory } from './status.mjs';
+
+const LOCK_WAIT_MS = 10000;
+const LOCK_STALE_MS = 30000;
+
+/** Runs fn while holding a per-user lock shared by sign-in and the daemon, so their writes cannot interleave. */
+function withLock(dir, name, fn) {
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const lock = path.join(dir, name);
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      fs.mkdirSync(lock, { mode: 0o700 });
+      break;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      const age = Date.now() - (fs.statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+      if (age > LOCK_STALE_MS) fs.rmSync(lock, { recursive: true, force: true });
+      else if (Date.now() > deadline) throw new Error('Secure storage is busy. Try again.');
+      else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    fs.rmSync(lock, { recursive: true, force: true });
+  }
+}
 
 const linuxHint = 'Install libsecret-tools and a Secret Service provider such as gnome-keyring, and unlock the keyring in your desktop session.';
 
@@ -55,5 +85,17 @@ export function credentialStore({ platform = process.platform, env = process.env
     if (result.status !== 0) throw new Error(linuxHint + ' The credential check also requires gdbus.');
     return /'\/[^']+'/.test(result.stdout);
   }
-  return { load, save, present };
+  const lockName = '.credential-' + Buffer.from(service).toString('hex') + '.lock';
+  const locked = fn => withLock(stateDirectory(env), lockName, fn);
+  return {
+    load,
+    present,
+    save: record => locked(() => save(record)),
+    /** Saves an updated record only if the stored sign-in is still this device's. Returns false otherwise. */
+    update: (deviceId, record) => locked(() => {
+      if (load()?.deviceId !== deviceId) return false;
+      save(record);
+      return true;
+    }),
+  };
 }

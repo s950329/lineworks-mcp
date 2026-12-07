@@ -88,6 +88,8 @@ Create `~/.config/lineworks-mcp/config.json` with a webhook you control and chat
 }
 ```
 
+The webhook URL may carry a key, so make the file readable only by you: `chmod 600 ~/.config/lineworks-mcp/config.json`.
+
 Run these commands from the package directory.
 
 ```sh
