@@ -36,6 +36,19 @@ export function loadConfig(filename) {
   return config;
 }
 
+/**
+ * The state directory holds the token and database. Create it, or the default location, as private. Use an existing
+ * custom directory as it is, but refuse one that others can write.
+ */
+export function prepareStateDirectory(dir, defaultDir = stateDirectory({})) {
+  if (!fs.existsSync(dir) || path.resolve(dir) === path.resolve(defaultDir)) {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.chmodSync(dir, 0o700);
+  } else if (fs.statSync(dir).mode & 0o022) {
+    throw new Error(`LW_STATE_DIR (${dir}) is writable by other users. Use a directory only you can write.`);
+  }
+}
+
 export function ensurePrivateDirectory(dir) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   fs.chmodSync(dir, 0o700);

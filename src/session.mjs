@@ -123,7 +123,17 @@ export class LineWorksSession {
       }
     }
     // NEO_SES does not currently change. If it does, save it, or the next start would use the old value.
-    if (important) this.storage.save(this.record);
+    if (important || this._unsaved) {
+      try {
+        this.storage.save(this.record);
+        this._unsaved = false;
+      } catch (error) {
+        // The request already succeeded upstream, so never turn it into a failure (a caller could resend).
+        // Keep the new value in memory and retry the save on the next response.
+        this._unsaved = true;
+        console.error('[lineworks-session] Could not save the refreshed sign-in:', error.message);
+      }
+    }
   }
 
   /**

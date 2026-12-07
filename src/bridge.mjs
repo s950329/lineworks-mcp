@@ -98,6 +98,7 @@ export class LineWorksBridge extends EventEmitter {
     this.mediaDir = options.mediaDir || paths().media;
     // Overrides the real-time host recorded at sign-in (config push_host).
     this.pushHost = options.pushHost || null;
+    this.storage = options.storage;
     // Watched chats are always subscribed; other subscriptions go to recently active chats.
     this.subscribeChannelNos = (options.subscribeChannels || []).map(Number).filter(Boolean);
     this._membersFetchedAt = new Map();
@@ -140,7 +141,15 @@ export class LineWorksBridge extends EventEmitter {
 
   async _startInternal() {
     // Reread secure storage on every start, so signing in again needs no restart.
-    const session = LineWorksSession.load({ pushHost: this.pushHost });
+    let session;
+    try {
+      session = LineWorksSession.load({ pushHost: this.pushHost, ...(this.storage ? { storage: this.storage } : {}) });
+    } catch (e) {
+      // No usable stored sign-in, or secure storage cannot be read: report it rather than "starting".
+      this.loginState = e instanceof SessionExpiredError ? 'expired' : 'error';
+      this.loginError = e.message;
+      throw e;
+    }
     const fp = credsFingerprint(session);
     if (this._blockedCreds?.fp === fp) throw this._blockedCreds.error; // Still the same unusable sign-in.
     this.session = session;

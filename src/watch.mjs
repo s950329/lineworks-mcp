@@ -3,7 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { ensurePrivateDirectory, loadConfig, paths } from './paths.mjs';
+import { ensurePrivateDirectory, loadConfig, paths, prepareStateDirectory } from './paths.mjs';
 import { filterMessageBatch } from './filter-message-batch.mjs';
 
 const defaults = { poll_seconds: 20, quiet_seconds: 90, max_wait_seconds: 300, max_age_minutes: 10, give_up_minutes: 30 };
@@ -254,7 +254,7 @@ export async function runWatch({ once = false, preview = false, env = process.en
   if (!preview && !watch.webhook_url) throw new Error('Set watch.webhook_url in the configuration file.');
   const file = path.join(dir, 'state.json');
   const logFile = path.join(dir, 'deliveries.jsonl');
-  if (!preview) ensurePrivateDirectory(stateDir);
+  if (!preview) prepareStateDirectory(stateDir);
   const lock = preview ? null : watchLock(dir);
   try {
     if (!preview) {

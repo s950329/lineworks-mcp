@@ -52,19 +52,12 @@ export async function login({ storage = credentialStore(), out = console.log, fa
   const { chromium } = await import('playwright');
   out('Opening a browser window. Sign in to LINE WORKS there.');
   const browser = await launch(chromium);
-  const context = await browser.newContext({ viewport: null });
-  let pushHost = null;
-  // The socket may open from the page or a worker; context-level routing sees both.
-  await context.routeWebSocket(/\/wmqtt$/, (ws) => {
-    pushHost ||= pushHostFrom(ws.url());
-    ws.connectToServer();
-  });
-  const page = await context.newPage();
   let closed = false;
   browser.on('disconnected', () => {
     closed = true;
   });
-  await page.goto(`${TALK_ORIGIN}/`).catch(() => {});
+  let pushHost = null;
+  let page;
 
   async function profile() {
     if (closed || page.isClosed() || !page.url().startsWith(TALK_ORIGIN)) return null;
@@ -80,6 +73,17 @@ export async function login({ storage = credentialStore(), out = console.log, fa
   }
 
   try {
+    const context = await browser.newContext({ viewport: null });
+    // The socket may open from the page or a worker; context-level routing sees both.
+    await context.routeWebSocket((url) => pushHostFrom(url.href) !== null, (ws) => {
+      pushHost ||= pushHostFrom(ws.url());
+      ws.connectToServer();
+    });
+    page = await context.newPage();
+    page.on('close', () => {
+      closed = true;
+    });
+    await page.goto(`${TALK_ORIGIN}/`);
     while (!closed) {
       const me = await profile();
       const cookies = me ? pickCookies(await context.cookies()) : [];
@@ -99,7 +103,7 @@ export async function login({ storage = credentialStore(), out = console.log, fa
       out('Signed in. Saved the sign-in to secure storage and closed the browser.');
       return;
     }
-    throw new Error('The browser closed before sign-in finished.');
+    throw new Error('The sign-in window closed before sign-in finished.');
   } finally {
     await browser.close().catch(() => {});
   }

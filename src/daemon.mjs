@@ -14,9 +14,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { LineWorksBridge } from './bridge.mjs';
-import { loadConfig, paths } from './paths.mjs';
+import { loadConfig, paths, prepareStateDirectory } from './paths.mjs';
+import { credentialStore } from './credentials.mjs';
 import { SessionExpiredError } from './session.mjs';
-import { stateDirectory } from './status.mjs';
 
 const SYNC_INTERVAL_MS = 5 * 60 * 1000;
 const ALERT_COOLDOWN_MS = 6 * 60 * 60 * 1000;
@@ -45,31 +45,20 @@ function log(...args) {
   console.error(new Date().toISOString(), '[lineworks-daemon]', ...args);
 }
 
-/**
- * The state directory holds the token. Create it (or the default location) as private; refuse an existing custom
- * directory that others can write, without changing its permissions.
- */
-export function prepareStateDirectory(dir, defaultDir) {
-  if (!fs.existsSync(dir) || path.resolve(dir) === path.resolve(defaultDir)) {
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    fs.chmodSync(dir, 0o700);
-  } else if (fs.statSync(dir).mode & 0o022) {
-    throw new Error(`LW_STATE_DIR (${dir}) is writable by other users. Use a directory only you can write.`);
-  }
-}
-
 export async function runDaemon(env = process.env) {
   // The database, attachments and token are readable only by you.
   process.umask(0o077);
   const files = paths(env);
-  const defaultState = stateDirectory({});
-  prepareStateDirectory(files.state, defaultState);
+  prepareStateDirectory(files.state);
 
   const port = Number(env.LW_API_PORT || 18765);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('LW_API_PORT must be a port number between 1 and 65535.');
   const keepAlive = env.LW_KEEP_ALIVE === '1';
   const config = loadConfig(files.config);
   const bridge = new LineWorksBridge({
+    readOnly: env.LW_READ_ONLY === '1' || env.LW_READ_ONLY === 'true',
+    keepAlive,
+    storage: credentialStore({ env }),
     subscribeChannels: config.watch?.chats || [],
     pushHost: config.push_host || null,
     dbPath: files.db,
@@ -110,6 +99,7 @@ export async function runDaemon(env = process.env) {
         headers: { 'content-type': 'application/json', 'user-agent': 'lineworks-daemon/1.0' },
         body: JSON.stringify(payload),
         redirect: 'manual',
+        signal: AbortSignal.timeout(15000),
       });
       if (res.status >= 200 && res.status < 300) {
         nextAlertAt = Date.now() + ALERT_COOLDOWN_MS;

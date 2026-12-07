@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { paths } from './paths.mjs';
+import { stateDirectory } from './status.mjs';
 
 export const MESSAGE_TYPE_LABELS = {
   1: 'text',
@@ -103,7 +104,7 @@ export class LocalStore {
   constructor(dbPath = paths().db) {
     const dir = path.dirname(dbPath);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    else if (dir === paths().state) fs.chmodSync(dir, 0o700);
+    else if (dir === stateDirectory({})) fs.chmodSync(dir, 0o700);
     // SQLite creates its sidecars with the database mode. Set it before opening the store.
     const fd = fs.openSync(dbPath, 'a', 0o600);
     try { fs.fchmodSync(fd, 0o600); } finally { fs.closeSync(fd); }
@@ -443,7 +444,8 @@ export class LocalStore {
     const existing = this.getChannel(channelNo);
     const msgNo = Number(msg.messageNo ?? msg.msgSn ?? 0);
     const msgTime = Number(msg.createTime ?? msg.ctime ?? Date.now());
-    const content = String(msg.content ?? msg.msg ?? '');
+    // A late event for a recalled message must never write its text, even briefly.
+    const content = this.isRecalled(channelNo, msgNo) ? '' : String(msg.content ?? msg.msg ?? '');
     const senderNo = Number(msg.userNo ?? msg.uno ?? 0);
 
     if (existing) {

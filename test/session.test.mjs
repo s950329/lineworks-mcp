@@ -204,7 +204,7 @@ test('connects to the real-time host recorded at sign-in', () => {
 });
 
 test('the daemon refuses a custom state directory that others can write', async (t) => {
-  const { prepareStateDirectory } = await import('../src/daemon.mjs');
+  const { prepareStateDirectory } = await import('../src/paths.mjs');
   const fs = await import('node:fs');
   const os = await import('node:os');
   const path = await import('node:path');
@@ -218,4 +218,45 @@ test('the daemon refuses a custom state directory that others can write', async 
   const fresh = path.join(root, 'fresh');
   prepareStateDirectory(fresh, path.join(root, 'default'));
   assert.equal(fs.statSync(fresh).mode & 0o777, 0o700);
+});
+
+test('a failed save of a refreshed sign-in keeps the response and retries later', () => {
+  let fail = true;
+  const saved = [];
+  const s = new LineWorksSession(creds, { save: (r) => { if (fail) throw new Error('locked'); saved.push(r); } });
+  assert.doesNotThrow(() => s._applySetCookies(['NEO_SES=neo2; Domain=.worksmobile.com; Path=/']));
+  assert.equal(s.getCookie('NEO_SES'), 'neo2');
+  fail = false;
+  s._applySetCookies([]);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].cookies.find((c) => c.name === 'NEO_SES').value, 'neo2');
+});
+
+test('a missing or outdated stored sign-in reports expired instead of starting', async (t) => {
+  const { LineWorksBridge } = await import('../src/bridge.mjs');
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lw-load-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { userAgent, ...older } = creds;
+  for (const record of [null, older]) {
+    const bridge = new LineWorksBridge({ dbPath: path.join(dir, 'db'), mediaDir: dir, storage: memoryStorage(record) });
+    await assert.rejects(bridge.ensureStarted(), SessionExpiredError);
+    assert.equal(bridge.loginState, 'expired');
+    bridge.store.close();
+  }
+});
+
+test('the bridge takes read-only and keep-alive from its caller, not the process environment', async (t) => {
+  const { LineWorksBridge } = await import('../src/bridge.mjs');
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lw-env-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const bridge = new LineWorksBridge({ dbPath: path.join(dir, 'db'), mediaDir: dir, readOnly: true, keepAlive: true });
+  assert.equal(bridge.readOnly, true);
+  assert.equal(bridge.keepAlive, true);
+  bridge.store.close();
 });

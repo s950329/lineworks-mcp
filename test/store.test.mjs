@@ -92,3 +92,33 @@ test('a reference marked recalled in a reply hides its text before the original 
   } }]);
   assert.equal(store.getMessages(101)[0].reply_to.content, '');
 });
+
+test('opening a store in an existing custom directory keeps its permissions', async (t) => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { LocalStore } = await import('../src/store.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lw-perm-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.chmodSync(dir, 0o750);
+  const store = new LocalStore(path.join(dir, 'lineworks.db'));
+  store.close();
+  assert.equal(fs.statSync(dir).mode & 0o777, 0o750);
+});
+
+test('a late real-time event for a recalled message never writes its text to the chat preview', t => {
+  const { store } = fixture(t);
+  store.upsertChannels([{ ...channel, content: '' }]);
+  store.upsertMessages([{ ...original, messageStatusType: 'RECALLED' }]);
+  const seen = [];
+  const prepare = store.db.prepare.bind(store.db);
+  // Record every preview written, including the intermediate one before any cleanup.
+  store.db.prepare = sql => {
+    const stmt = prepare(sql);
+    if (!/UPDATE channels/.test(sql)) return stmt;
+    return { run: (...args) => { seen.push(...args.filter(a => typeof a === 'string')); return stmt.run(...args); } };
+  };
+  store.touchChannelFromMessage(101, { ...original, messageStatusType: 'NORMAL' });
+  assert.ok(!seen.includes(original.content));
+  assert.equal(store.getChannel(101).last_content, '');
+});
