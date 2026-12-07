@@ -151,7 +151,12 @@ export class LineWorksBridge extends EventEmitter {
       throw e;
     }
     const fp = credsFingerprint(session);
-    if (this._blockedCreds?.fp === fp) throw this._blockedCreds.error; // Still the same unusable sign-in.
+    if (this._blockedCreds?.fp === fp) {
+      // Still the same unusable sign-in: restore its state in case a storage error replaced it meanwhile.
+      this.loginState = this._blockedCreds.error instanceof AccountMismatchError ? 'account_mismatch' : 'expired';
+      this.loginError = this._blockedCreds.error.message;
+      throw this._blockedCreds.error;
+    }
     this.session = session;
     this.loginState = 'starting';
     try {
@@ -316,10 +321,11 @@ export class LineWorksBridge extends EventEmitter {
       body: JSON.stringify(payloadObj),
     });
     if (!res.ok || !res.json) {
-      throw new Error(`API ${pathname} failed (HTTP ${res.status}): ${res.text?.slice(0, 300)}`);
+      // Never echo the upstream body: an error page may carry cookies or signed URLs.
+      throw new Error(`API ${pathname} failed (HTTP ${res.status})`);
     }
     if (res.json.code !== undefined && res.json.code !== 200 && res.json.code !== 'SUCCESS' && res.json.code !== 0) {
-      throw new Error(`API ${pathname} returned an error (code=${res.json.code}): ${res.json.message || res.text?.slice(0, 200)}`);
+      throw new Error(`API ${pathname} returned an error (code=${String(res.json.code).slice(0, 40)})`);
     }
     return res.json;
   }
@@ -332,10 +338,11 @@ export class LineWorksBridge extends EventEmitter {
       body: formBodyString,
     });
     if (!res.ok || !res.json) {
-      throw new Error(`API ${pathname} failed (HTTP ${res.status}): ${res.text?.slice(0, 300)}`);
+      // Never echo the upstream body: an error page may carry cookies or signed URLs.
+      throw new Error(`API ${pathname} failed (HTTP ${res.status})`);
     }
     if (res.json.code !== undefined && res.json.code !== 200 && res.json.code !== 'SUCCESS' && res.json.code !== 0) {
-      throw new Error(`API ${pathname} returned an error (code=${res.json.code}): ${res.json.message || res.text?.slice(0, 200)}`);
+      throw new Error(`API ${pathname} returned an error (code=${String(res.json.code).slice(0, 40)})`);
     }
     return res.json;
   }
@@ -821,6 +828,23 @@ export class LineWorksBridge extends EventEmitter {
     return msg;
   }
 
+  /** The quoted message's own extras, with any quote it carries blanked when that quote was recalled. */
+  _withoutRecalledQuote(chNo, extras) {
+    if (!extras) return '{}';
+    let parsed;
+    try {
+      parsed = typeof extras === 'string' ? JSON.parse(extras) : extras;
+    } catch {
+      return typeof extras === 'string' ? extras : '{}';
+    }
+    const inner = parsed?.referenceMessageInfo;
+    if (inner && ((inner.messageStatusType && inner.messageStatusType !== 'NORMAL') ||
+        (inner.messageNo && this.store.isRecalled(chNo, Number(inner.messageNo))))) {
+      parsed = { ...parsed, referenceMessageInfo: { ...inner, content: '', extras: '{}', messageStatusType: inner.messageStatusType || 'RECALLED' } };
+    }
+    return JSON.stringify(parsed);
+  }
+
   /** Download a message's image or file and return the local path (URL built as the web client's assembleFileUrl). */
   async downloadMedia(channelNo, messageNo) {
     await this.ensureStarted();
@@ -854,6 +878,8 @@ export class LineWorksBridge extends EventEmitter {
       this._onRequestError(err, session);
     }
     if (fileRes.status !== 200) throw new Error(`Download failed (HTTP ${fileRes.status})`);
+    // The message may have been recalled while the file was downloading.
+    if (this.store.isRecalled(chNo, msgNo)) throw new Error(`The message with the attachment was recalled (channel_no=${chNo}, message_no=${msgNo})`);
 
     let filename = extras.filename || path.basename(resourcePath);
     try {
@@ -1113,7 +1139,7 @@ export class LineWorksBridge extends EventEmitter {
             domainId: this.me.domainId,
             name: refWriterName,
           },
-          extras: ref.extras || '{}',
+          extras: this._withoutRecalledQuote(chNo, ref.extras),
         },
       });
       replyPreview = { message_no: ref.messageNo, sender_name: refWriterName, content: ref.content ?? '' };

@@ -21,7 +21,7 @@ const creds = {
 
 function memoryStorage(record = null) {
   const saved = [];
-  return { saved, load: () => record, save: (r) => saved.push(structuredClone(r)) };
+  return { saved, load: () => saved.at(-1) ?? record, save: (r) => saved.push(structuredClone(r)) };
 }
 
 function serve(handler) {
@@ -152,7 +152,7 @@ test('reconnects after a 503 on the real-time handshake', async (t) => {
 });
 
 test('a refreshed NEO_SES saves the whole record, keeping the real-time host and browser identity', () => {
-  const storage = memoryStorage();
+  const storage = memoryStorage(creds);
   const s = new LineWorksSession({ ...creds, savedAt: 'earlier' }, storage);
   s._applySetCookies(['NEO_SES=neo2; Domain=.worksmobile.com; Path=/']);
   assert.equal(storage.saved.length, 1);
@@ -223,13 +223,27 @@ test('the daemon refuses a custom state directory that others can write', async 
 test('a failed save of a refreshed sign-in keeps the response and retries later', () => {
   let fail = true;
   const saved = [];
-  const s = new LineWorksSession(creds, { save: (r) => { if (fail) throw new Error('locked'); saved.push(r); } });
+  const s = new LineWorksSession(creds, { load: () => creds, save: (r) => { if (fail) throw new Error('locked'); saved.push(r); } });
   assert.doesNotThrow(() => s._applySetCookies(['NEO_SES=neo2; Domain=.worksmobile.com; Path=/']));
   assert.equal(s.getCookie('NEO_SES'), 'neo2');
   fail = false;
   s._applySetCookies([]);
   assert.equal(saved.length, 1);
   assert.equal(saved[0].cookies.find((c) => c.name === 'NEO_SES').value, 'neo2');
+});
+
+test('a pending update from a replaced sign-in never overwrites the new sign-in', () => {
+  let stored = creds;
+  let fail = true;
+  const storage = { load: () => stored, save: (r) => { if (fail) throw new Error('locked'); stored = structuredClone(r); } };
+  const old = new LineWorksSession(creds, storage);
+  old._applySetCookies(['NEO_SES=neo2; Domain=.worksmobile.com; Path=/']);
+  const fresh = { ...creds, deviceId: '7-new' };
+  stored = fresh; // The user signs in again.
+  fail = false;
+  old._applySetCookies([]);
+  old._applySetCookies(['NEO_SES=neo3; Domain=.worksmobile.com; Path=/']);
+  assert.equal(stored, fresh);
 });
 
 test('a missing or outdated stored sign-in reports expired instead of starting', async (t) => {

@@ -565,6 +565,41 @@ test('a quoted message recalled while it is being fetched is not quoted', async 
   await assert.rejects(bridge.downloadMedia(CH, 5), /was recalled/);
 });
 
+test('quoting a reply never resends the text of a recalled message that reply quoted', async (t) => {
+  const { bridge } = fakeBridge(t, { lastNo: null, range });
+  bridge.store.upsertMessages([{ ...msg(5), messageStatusType: 'DELETED' }], CH);
+  const quoting = { ...msg(6), messageTypeCode: 37, extras: JSON.stringify({ referenceMessageInfo: { messageNo: 5, content: 'secret text' } }) };
+  const post = bridge._post;
+  bridge._post = async (pathname, payload) =>
+    pathname.includes('getMessageListByNoList') ? { result: [quoting] } : post(pathname, payload);
+  let sent = '';
+  bridge._apiForm = async (_pathname, body) => {
+    sent = decodeURIComponent(String(body));
+    throw new Error('stop after capturing the request');
+  };
+  await assert.rejects(bridge.sendMessage(CH, 'Got it', { replyToMessageNo: 6 }));
+  assert.ok(sent.length > 0);
+  assert.ok(!sent.includes('secret text'));
+});
+
+test('an attachment recalled during its download is not saved', async (t) => {
+  const { bridge } = fakeBridge(t, { lastNo: null, range });
+  const post = bridge._post;
+  bridge._post = async (pathname, payload) =>
+    pathname.includes('getMessageListByNoList')
+      ? { result: [{ ...msg(1), extras: { resourcepath: '/k/oneapp/a.png', filesize: 10 } }] }
+      : post(pathname, payload);
+  bridge.session = /** @type {any} */ ({
+    deviceId: 'd',
+    request: async () => {
+      bridge.store.upsertMessages([{ ...msg(1), messageStatusType: 'DELETED' }], CH);
+      return { status: 200, ok: true, buffer: Buffer.from('data'), contentType: 'image/png' };
+    },
+  });
+  await assert.rejects(bridge.downloadMedia(CH, 1), /was recalled/);
+  assert.equal(fs.existsSync(path.join(bridge.mediaDir, String(CH))), false);
+});
+
 test('marking read without message_no marks up to the server latest message', async (t) => {
   const { bridge } = fakeBridge(t, { lastNo: null, range });
   bridge.store.upsertChannels([{ channelNo: CH, title: 'x', lastMessageNo: 100 }], 7);

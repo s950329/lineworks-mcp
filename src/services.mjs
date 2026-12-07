@@ -10,6 +10,8 @@ const xml = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replac
 const unxml = text => text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 const unitArg = text => JSON.stringify(text.replaceAll('%', '%%'));
 const isPath = key => ['LW_CONFIG', 'LW_DB_PATH', 'LW_STATE_DIR'].includes(key);
+// Only settings this project reads are kept in a service definition.
+const serviceKeys = ['LW_CONFIG', 'LW_DB_PATH', 'LW_STATE_DIR', 'LW_KEYCHAIN_SERVICE', 'LW_API_PORT', 'LW_READ_ONLY', 'LW_KEEP_ALIVE'];
 const userBusError = 'Cannot reach the systemd user manager. Run this command in a Linux user session with systemd --user available.';
 
 function description(name, platform, home) {
@@ -89,8 +91,9 @@ export function serviceManager({ platform = process.platform, home = homedir(), 
     }
     const values = { ...svc.env };
     for (const [key, value] of Object.entries(env)) {
-      if (/^LW_[A-Z0-9_]+$/.test(key) && value) values[key] = isPath(key) ? path.resolve(value) : value;
+      if (serviceKeys.includes(key) && value) values[key] = isPath(key) ? path.resolve(value) : value;
     }
+    for (const key of Object.keys(values)) if (!serviceKeys.includes(key)) delete values[key];
     const config = loadConfig(paths(values, home).config);
     if (name === 'watch' && (!config.watch?.webhook_url || !Array.isArray(config.watch?.chats))) {
       throw new Error('Set watch.webhook_url and watch.chats in the configuration file before installing.');

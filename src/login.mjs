@@ -60,7 +60,14 @@ export async function login({ storage = credentialStore(), out = console.log, fa
   let page;
 
   async function profile() {
-    if (closed || page.isClosed() || !page.url().startsWith(TALK_ORIGIN)) return null;
+    if (closed || page.isClosed()) return null;
+    let origin;
+    try {
+      origin = new URL(page.url()).origin;
+    } catch {
+      return null;
+    }
+    if (origin !== TALK_ORIGIN) return null;
     try {
       const me = await page.evaluate(async () => {
         const r = await fetch(`/p/contact/v3/domain/contacts/my?${Date.now()}`, { credentials: 'include' });

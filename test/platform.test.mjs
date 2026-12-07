@@ -169,7 +169,9 @@ for (const platform of ['darwin', 'linux']) {
   test(platform + ' daemon service keeps read-only and keep-alive until a flag changes them', t => {
     const dir = home(t);
     // The process environment must not switch these settings silently.
-    const env = { LW_STATE_DIR: dir, LW_CONFIG: path.join(dir, 'missing.json'), LW_KEEP_ALIVE: '1', LW_READ_ONLY: '1' };
+    // Unrelated LW_* values from the shell must not be saved in the service definition.
+    const env = { LW_STATE_DIR: dir, LW_CONFIG: path.join(dir, 'missing.json'), LW_KEEP_ALIVE: '1', LW_READ_ONLY: '1',
+      LW_OTHER_TOKEN: 'sample-unrelated' };
     const manager = serviceManager({ platform, home: dir, uid: 501, env, node: '/n/node', bin: '/b/lineworks-mcp.mjs',
       run: () => ({ status: 0, stdout: '' }) });
     const settings = () => {
@@ -179,6 +181,7 @@ for (const platform of ['darwin', 'linux']) {
     assert.match(manager.manage('daemon', 'install'), /Sending is allowed.*Keep-alive is off/);
     assert.deepEqual(settings(), ['0', '0']);
     const file = fs.readFileSync(manager.installed('daemon').file, 'utf8');
+    assert.ok(!file.includes('sample-unrelated'));
     assert.ok(platform === 'darwin' ? file.includes('<string>/b/lineworks-mcp.mjs</string>\n<string>daemon</string>')
       : file.includes('"/b/lineworks-mcp.mjs" "daemon"'));
     manager.manage('daemon', 'install', { readOnly: true, keepAlive: true });

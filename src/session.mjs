@@ -125,6 +125,11 @@ export class LineWorksSession {
     // NEO_SES does not currently change. If it does, save it, or the next start would use the old value.
     if (important || this._unsaved) {
       try {
+        // After signing in again, the stored record belongs to a new device: drop this session's update.
+        if (this.storage.load()?.deviceId !== this.deviceId) {
+          this._unsaved = false;
+          return;
+        }
         this.storage.save(this.record);
         this._unsaved = false;
       } catch (error) {
