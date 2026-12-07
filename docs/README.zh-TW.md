@@ -2,7 +2,9 @@
 
 [English](../README.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-lineworks-mcp 是以本人帳號處理既有 LINE WORKS 聊天室的非官方專案。這個預覽版提供 AI 助理安裝設定、查詢狀態的 MCP 工具 `get_status`，以及本機訊息過濾。連接本人帳號、實際讀寫聊天室的功能仍在開發中。
+lineworks-mcp 是以本人帳號處理既有 LINE WORKS 聊天室的非官方專案。你在瀏覽器視窗登入一次後，本機常駐程式會維持連線、把訊息存在你的電腦上，並提供聊天工具給 AI 助理使用。另有選用的監看程式，可以把指定聊天室的新訊息轉送到 webhook。
+
+本專案並非由 LINE WORKS 製作，也與其沒有關聯。它使用 LINE WORKS 網頁版的介面，不是公開的 API，服務變更時可能失效。連接工作帳號前，請先核對服務條款和組織規定。[LINE WORKS 服務條款](https://line-works.com/en/app/terms/)
 
 ## 接到 AI 助理
 
@@ -18,15 +20,88 @@ node bin/lineworks-mcp.mjs setup cursor
 
 預覽版登記名稱為 `lineworks-mcp-preview`。如果移動原始碼或 Node 執行檔後出現名稱衝突，先確認舊項目指向這份預覽版，再從助理移除該項目並重新執行 setup。Claude Code 可使用 `claude mcp remove --scope user lineworks-mcp-preview` 移除已確認的舊項目。
 
-這個預覽版支援 macOS 和 Linux，目前不支援 Windows。連接工作帳號前，請核對組織適用的服務條款。[LINE WORKS 服務條款](https://line-works.com/en/app/terms/)
+這個預覽版支援 macOS 和 Linux，目前不支援 Windows。
+
+## 登入並啟動常駐程式
+
+在原始碼目錄執行 `login` 後會開啟瀏覽器視窗，請在視窗中登入，包含兩步驟驗證。登入完成後瀏覽器會自動關閉，登入資料存進 macOS 的鑰匙圈或 Linux 的 Secret Service，磁碟上不留瀏覽器資料。有安裝 Google Chrome 時會使用 Chrome，否則請先執行 `npx playwright install chromium`。
+
+```sh
+node bin/lineworks-mcp.mjs login
+node bin/lineworks-mcp.mjs daemon install
+```
+
+常駐程式會在登入電腦時啟動，停止後自動重啟。macOS 使用 launchd，Linux 使用 systemd 使用者服務。想先在前景試用，可執行 `node bin/lineworks-mcp.mjs daemon`。要移除服務請執行 `daemon uninstall`。
+
+安裝時有兩組選項會改變常駐程式的行為。重新安裝時沒有指定，會沿用目前的設定。
+
+- `--read-only` 會停用發送訊息、表情回應和標記已讀，改用 `--allow-send` 可以解除。
+- `--keep-alive` 會每 5 分鐘同步一次，沒有訊息往來時登入也不會在 24 小時後失效，改用 `--no-keep-alive` 可以關閉。預設為關閉，常駐程式只在收到即時事件或你發出請求時連到 LINE WORKS。
+
+登入失效時再執行一次 `login`，常駐程式會在 5 分鐘內接上新的登入，不需要重新啟動。若要收到失效通知，請在設定檔設定 `alert_webhook_url`，沒有設定時會送到 `watch.webhook_url`。通知最多每 6 小時送一次。
+
+登入時會記下你的帳號使用的即時推送伺服器。如果偵測不到，請在設定檔的 `push_host` 填入網頁版連線 `/wmqtt` 時使用的主機名稱（例如 `example.worksmobile.com`），再重新登入。
 
 ## 檢查連線
 
-執行 `npm run doctor`，或請助理使用 `get_status`。兩者都讀取本機常駐程式回報的狀態。相容的常駐程式正在執行時，可以看到登入帳號、即時連線和自動維持登入的設定。找不到常駐程式時，指令會回報原因並以錯誤狀態結束。檢查本身不會登入或延長登入時間。
+執行 `node bin/lineworks-mcp.mjs doctor`，或請助理使用 `get_status`。兩者都讀取同一份常駐程式狀態。doctor 另外會檢查背景服務、系統安全儲存裡有沒有登入資料，以及監看程式最近一次的送出結果。常駐程式正在執行時，可以看到登入帳號、即時連線和自動維持登入的設定。找不到常駐程式時，指令會回報原因並以錯誤狀態結束。檢查本身不會登入或延長登入時間。
 
 自訂安裝可透過 `LW_STATE_DIR` 和 `LW_API_PORT` 指定狀態目錄和連接埠，助理啟動 MCP 時也要帶相同的值。預設連接埠為 `18765`，預設狀態目錄為 `~/.local/state/lineworks-mcp`。
 
+macOS 的登入資料存放在鑰匙圈。Linux 使用桌面工作階段的 Secret Service，需要 `secret-tool`（Debian 和 Ubuntu 的套件為 `libsecret-tools`）以及 `gnome-keyring` 等服務，檢查登入資料時另外會用到 `gdbus`。若要用不同的服務名稱存放登入資料，請設定 `LW_KEYCHAIN_SERVICE`，並在執行 `login`、`daemon install` 和 `doctor` 時帶相同的值。
+
 助理使用 MCP 工具時，你選用的 AI 服務可取得工具回傳的內容。分享帳號或聊天資料前，請確認符合組織規定。[助理操作說明](../skills/lineworks/SKILL.md) · [MIT 授權](../LICENSE)
+
+## 聊天工具
+
+以下工具會以 `lineworks-mcp-preview` 的名稱出現在助理中。例如先用 `list_chats` 找到聊天室編號，再用 `get_messages` 讀取該聊天室。
+
+| 工具 | 用途 |
+| --- | --- |
+| `get_status` | 查看帳號、唯讀模式、自動維持登入、即時連線和本機資料狀態。 |
+| `list_chats` | 列出聊天室、最新訊息和未讀數，可依名稱或未讀篩選。 |
+| `get_chat_info` | 查看聊天室的詳細資料和成員。 |
+| `get_messages` | 依時間順序讀取一頁訊息。帶 `before_message_no` 可讀取更早的訊息。 |
+| `get_unread_messages` | 依聊天室分組讀取別人傳來的未讀訊息。 |
+| `search_messages` | 用關鍵字搜尋所有聊天室或單一聊天室。 |
+| `search_contacts` | 依姓名、部門或電子郵件尋找聯絡人。 |
+| `send_message` | 用 `dry_run: true` 預覽，或把確認過的文字發到聊天室，可引用一則訊息。 |
+| `react_message` | 對訊息新增或取消表情回應。 |
+| `mark_as_read` | 把聊天室標為已讀，到指定訊息或最新一則。 |
+| `sync_now` | 要求增量同步，或重新抓取完整的聊天室清單。 |
+| `wait_for_new_messages` | 最多等待 300 秒，接收新進訊息。 |
+| `download_media` | 把訊息附件存到本機並回傳路徑。 |
+
+## 監看指定聊天室
+
+監看程式以唯讀方式讀取常駐程式的本機資料庫，從現有紀錄之後開始，把指定聊天室的新訊息送到你的 webhook。每一批包含聊天室名稱、發話人名稱、訊息文字、附件名稱，以及你自己的回覆作為脈絡。請選擇有權接收這些訊息的目的地。
+
+建立 `~/.config/lineworks-mcp/config.json`，填入你管理的 webhook，以及從 `list_chats` 查到的聊天室編號。以下是範例值。
+
+```json
+{
+  "watch": {
+    "chats": [101],
+    "webhook_url": "https://example.invalid/events",
+    "short_reply_patterns": ["ok(?:ay)?"]
+  }
+}
+```
+
+在套件目錄執行以下指令。
+
+```sh
+node bin/lineworks-mcp.mjs watch run --dry-run
+node bin/lineworks-mcp.mjs watch run --once
+node bin/lineworks-mcp.mjs watch install
+node bin/lineworks-mcp.mjs watch uninstall
+```
+
+`--dry-run` 只列出待送的批次，不儲存也不送出。要設定起點時，請在資料庫已記錄帳號後執行一次 `--once`，之後每次輪詢都會找新存入的訊息。想在前景監看可執行 `watch run`。安裝指令在 macOS 用 launchd、在 Linux 用 systemd 使用者服務登記監看程式。移動 Node 或套件後請重新安裝。macOS 的紀錄在 `~/Library/Logs/lineworks-mcp-watch.log`，Linux 請用 `journalctl --user -u io.github.s950329.lineworks-mcp.watch.service`。
+
+監看程式預設每 20 秒輪詢一次。聊天室安靜 90 秒，或累積滿 300 秒，就會送出該批。超過 10 分鐘的訊息會略過。送出失敗時會用同一個批次編號重試 30 分鐘，同一聊天室內的順序不變，接收端可以用 `batch_id` 辨認重送。送出前已記錄為收回的訊息會從該批移除。這些數值可以在 `watch` 底下用 `poll_seconds`、`quiet_seconds`、`max_wait_seconds`、`max_age_minutes` 和 `give_up_minutes` 調整。
+
+預設資料庫是狀態目錄下的 `lineworks.db`。監看程式的佇列存在該目錄的 `watch/state.json`，送出結果寫在 `watch/deliveries.jsonl`。自訂設定檔請設定 `LW_CONFIG`，指定既有資料庫請設定 `LW_DB_PATH`。安裝服務時請帶和常駐程式相同的環境變數。
 
 ## 試用訊息過濾
 

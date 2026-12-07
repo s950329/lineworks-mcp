@@ -24,11 +24,16 @@
   "scripts": {
     "start": "node bin/lineworks-mcp.mjs serve",
     "doctor": "node bin/lineworks-mcp.mjs doctor",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "watch": "node bin/lineworks-mcp.mjs watch run",
+    "watch:install": "node bin/lineworks-mcp.mjs watch install",
+    "watch:uninstall": "node bin/lineworks-mcp.mjs watch uninstall"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "jsonc-parser": "^3.3.1",
+    "playwright": "^1.65.2",
+    "ws": "^8.23.1",
     "zod": "^4.6.7"
   }
 }

@@ -3,6 +3,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import metadata from '../package.json' with { type: 'json' };
 import { getStatus } from './status.mjs';
+import { daemonClient } from './client.mjs';
+import { registerChatTools } from './chat-tools.mjs';
 
 export async function serve() {
   const server = new McpServer({ name: metadata.name, version: metadata.version });
@@ -18,5 +20,6 @@ export async function serve() {
       return { content: [{ type: 'text', text: error.message }], isError: true };
     }
   });
+  registerChatTools(server, daemonClient());
   await server.connect(new StdioServerTransport());
 }

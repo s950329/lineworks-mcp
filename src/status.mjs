@@ -70,9 +70,9 @@ export function formatStatus(status) {
     lines.push(`Cached chats: ${status.local_cache.channels ?? 'unknown'}`,
       `Cached messages: ${status.local_cache.messages ?? 'unknown'}`);
   }
-  if (login === 'expired') lines.push('Sign in again using your account connection.');
+  if (login === 'expired') lines.push('Sign in again with "lineworks-mcp login".');
   if (login === 'account_mismatch') lines.push('Use the account associated with the local message store.');
-  if (login === 'starting') lines.push('Run doctor again when the account connection finishes starting.');
+  if (login === 'starting') lines.push('Run doctor again when the daemon finishes starting.');
   const reportsKeepAlive = typeof status.keep_alive === 'boolean';
   if (!reportsKeepAlive) lines.push('Update the local daemon to see whether it keeps your session alive.');
   const ok = login === 'ready' && status.connected && push?.connected === true && reportsKeepAlive;
