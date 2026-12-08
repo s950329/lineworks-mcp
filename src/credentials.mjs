@@ -56,7 +56,7 @@ export function credentialStore({ platform = process.platform, env = process.env
   function removeParts(set, count) {
     for (let index = 1; index < count; index++) exec(command, ['delete-generic-password', '-s', service, '-a', partName(set, index)]);
   }
-  function load() {
+  function load(attempt = 0) {
     const result = exec(command, mac ? ['find-generic-password', ...args, '-w'] : ['lookup', ...args]);
     if (mac ? result.status === 44 : result.status === 1 && !result.stderr?.trim()) return null;
     if (result.status !== 0) throw failed();
@@ -66,7 +66,12 @@ export function credentialStore({ platform = process.platform, env = process.env
       encoded = parts[3];
       for (let index = 1; index < Number(parts[2]); index++) {
         const part = exec(command, ['find-generic-password', '-s', service, '-a', partName(parts[1], index), '-w']);
-        if (part.status !== 0) throw new Error('The stored credential is unreadable. Sign in again.');
+        if (part.status !== 0) {
+          // Another process may have replaced the sign-in between these reads: start over from the main item.
+          const now = main();
+          if (attempt < 3 && now.status === 0 && now.stdout.trim() !== result.stdout.trim()) return load(attempt + 1);
+          throw new Error('The stored credential is unreadable. Sign in again.');
+        }
         encoded += part.stdout.trim();
       }
     }
@@ -124,7 +129,7 @@ export function credentialStore({ platform = process.platform, env = process.env
   const lockName = '.credential-' + Buffer.from(service).toString('hex') + '.lock';
   const locked = fn => withLock(stateDirectory(env), lockName, fn);
   return {
-    load,
+    load: () => load(),
     present,
     save: record => locked(() => save(record)),
     /** Saves an updated record only if the stored sign-in is still this device's. Returns false otherwise. */

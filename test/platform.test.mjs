@@ -53,7 +53,8 @@ test('darwin stores a large value in parts, reads it back and removes parts no l
   const items = new Map();
   const lines = [];
   let failAt = Infinity;
-  const store = credentialStore({ platform: 'darwin', env: { LW_STATE_DIR: home(t) }, run: (name, args, opts) => {
+  let onRead = () => {};
+  const run = (name, args, opts) => {
     if (args[0] === '-i') {
       lines.push(opts.input);
       if (--failAt < 0) return { status: 1, stdout: '', stderr: '' };
@@ -62,10 +63,12 @@ test('darwin stores a large value in parts, reads it back and removes parts no l
       return { status: 0, stdout: '', stderr: '' };
     }
     const account = args[args.indexOf('-a') + 1];
+    if (args[0] === 'find-generic-password') onRead(account);
     if (!items.has(account)) return { status: 44, stdout: '', stderr: '' };
     if (args[0] === 'delete-generic-password') items.delete(account);
     return { status: 0, stdout: items.get(account) ?? '', stderr: '' };
-  } });
+  };
+  const store = credentialStore({ platform: 'darwin', env: { LW_STATE_DIR: home(t) }, run });
   const large = { deviceId: 'sample', cookies: Array.from({ length: 60 }, (_, i) => ({ name: 'c' + i, value: 'v'.repeat(100) })) };
   store.save(large);
   assert.equal(items.size, 4);
@@ -84,6 +87,17 @@ test('darwin stores a large value in parts, reads it back and removes parts no l
   store.save(other);
   assert.equal(items.size, 4);
   assert.deepEqual(store.load().cookies, other.cookies);
+  // Another process replaces the sign-in while this one is between two reads: the read starts over.
+  const writer = credentialStore({ platform: 'darwin', env: { LW_STATE_DIR: home(t) }, run });
+  let replaced = false;
+  onRead = account => {
+    if (replaced || account === 'session') return;
+    replaced = true;
+    writer.save(large);
+  };
+  assert.deepEqual(store.load().cookies, large.cookies);
+  assert.equal(replaced, true);
+  onRead = () => {};
   assert.equal(store.update('sample', { deviceId: 'sample', cookies: [] }), true);
   assert.deepEqual([...items.keys()], ['session']);
   assert.deepEqual(store.load().cookies, []);
