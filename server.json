@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.s950329/lineworks-mcp",
+  "title": "LINE WORKS MCP (unofficial)",
+  "description": "Unofficial LINE WORKS chat for AI assistants: read, search and send with your own account.",
+  "version": "0.1.0-preview.4",
+  "repository": {
+    "url": "https://github.com/s950329/lineworks-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "lineworks-mcp",
+      "version": "0.1.0-preview.4",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

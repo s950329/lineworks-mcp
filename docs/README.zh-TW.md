@@ -6,12 +6,14 @@ lineworks-mcp 是以本人帳號處理既有 LINE WORKS 聊天室的非官方專
 
 本專案並非由 LINE WORKS 製作，也與其沒有關聯。它使用 LINE WORKS 網頁版的介面，不是公開的 API，服務變更時可能失效。連接工作帳號前，請先核對服務條款和組織規定。[LINE WORKS 服務條款](https://line-works.com/en/app/terms/)
 
+本專案也收錄在 [Glama](https://glama.ai/mcp/servers/s950329/lineworks-mcp)。
+
 ## 快速開始
 
 先安裝 Node.js 24 和 Google Chrome，再執行一行指令。把 `cursor` 換成你用的助理。
 
 ```sh
-npx lineworks-mcp@preview init cursor
+npx lineworks-mcp init cursor
 ```
 
 這個指令會把套件安裝到 `~/.local/share/lineworks-mcp`，註冊到助理，開啟瀏覽器視窗讓你登入 LINE WORKS，設定背景服務在登入電腦時啟動，最後檢查連線。你只需要親手完成登入。結束後重新開啟助理。
@@ -30,7 +32,7 @@ node bin/lineworks-mcp.mjs setup cursor --dry-run
 node bin/lineworks-mcp.mjs setup cursor
 ```
 
-也可以從 npm 安裝：執行 `npm install -g lineworks-mcp@preview`。之後本頁所有指令裡的 `node bin/lineworks-mcp.mjs` 都改用 `lineworks-mcp`。
+也可以從 npm 安裝：執行 `npm install -g lineworks-mcp`。之後本頁所有指令裡的 `node bin/lineworks-mcp.mjs` 都改用 `lineworks-mcp`。
 
 可選的助理有 `claude-code`、`claude-desktop`、`codex`、`gemini`、`cursor`、`vscode`、`windsurf`、`opencode`。請先安裝要使用的助理。Claude Desktop 只能在 macOS 上設定，Linux 請改用 `claude-code`。
 

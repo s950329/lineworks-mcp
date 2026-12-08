@@ -63,7 +63,7 @@ test('init stops at the failed step and says how to continue', async () => {
     assert.deepEqual(calls, expected);
   }
   const viaNpx = harness({ fail: 'login' });
-  await assert.rejects(init('cursor', { ...viaNpx.options, env: { LW_VIA_NPX: '1' } }), /run "npx lineworks-mcp@preview init cursor" again/);
+  await assert.rejects(init('cursor', { ...viaNpx.options, env: { LW_VIA_NPX: '1' } }), /run "npx lineworks-mcp init cursor" again/);
 });
 
 test('init waits for the daemon to come up and reports a check that never passes', async () => {
@@ -72,7 +72,7 @@ test('init waits for the daemon to come up and reports a check that never passes
   assert.equal(slow.calls.filter((call) => call === 'doctor').length, 4);
   const never = harness({ doctorFailures: Infinity });
   await assert.rejects(init('cursor', { ...never.options, env: { LW_VIA_NPX: '1' } }),
-    /run "npx lineworks-mcp@preview login"[\s\S]*"npx lineworks-mcp@preview doctor"/);
+    /run "npx lineworks-mcp login"[\s\S]*"npx lineworks-mcp doctor"/);
   assert.match(never.lines.join('\n'), /Account connection/);
 });
 

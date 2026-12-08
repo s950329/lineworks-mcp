@@ -1,6 +1,7 @@
 {
   "name": "lineworks-mcp",
-  "version": "0.1.0-preview.3",
+  "version": "0.1.0-preview.4",
+  "mcpName": "io.github.s950329/lineworks-mcp",
   "description": "An unofficial MCP project for personal LINE WORKS accounts",
   "license": "MIT",
   "repository": {
