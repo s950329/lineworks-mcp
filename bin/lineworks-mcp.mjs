@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 
 const help = `Usage: lineworks-mcp [command]
 
+  init <agent> [--read-only]  Set up everything: register the assistant, sign in, start the daemon, check
   serve                     Start the local MCP server over stdio (default)
   login                     Sign in to LINE WORKS in a browser window and save the sign-in
   daemon                    Run the daemon in the foreground
@@ -20,6 +21,20 @@ Agents: claude-code, claude-desktop, codex, gemini, cursor, vscode, windsurf, op
 async function main([command = 'serve', ...args]) {
   if (['--help', '-h', 'help'].includes(command)) {
     console.log(help);
+    return;
+  }
+  const { recordsInstallPath, runsFromNpxCache, continueFromFixedCopy, init } = await import('../src/init.mjs');
+  if (recordsInstallPath([command, ...args]) && runsFromNpxCache() && !args.includes('--dry-run')) {
+    // The npx cache can be cleared at any time: install to a fixed directory and continue from there.
+    process.exitCode = continueFromFixedCopy([command, ...args]);
+    return;
+  }
+  if (command === 'init') {
+    const { values, positionals } = parseArgs({
+      args, options: { 'read-only': { type: 'boolean' } }, allowPositionals: true,
+    });
+    if (positionals.length !== 1) throw new Error('Usage: lineworks-mcp init <agent> [--read-only]');
+    await init(positionals[0], { readOnly: values['read-only'] ?? false });
     return;
   }
   if (command === 'setup') {

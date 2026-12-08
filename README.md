@@ -6,6 +6,20 @@ lineworks-mcp is an unofficial project for working in your existing LINE WORKS c
 
 It is not made by or affiliated with LINE WORKS. It uses the same web endpoints as the LINE WORKS web client rather than a published API, so it can stop working when the service changes. Before connecting a work account, review the service terms and your organization's policy. [LINE WORKS terms](https://line-works.com/en/app/terms/)
 
+## Quick start
+
+Install Node.js 24 and Google Chrome, then run one command. Replace `cursor` with your assistant.
+
+```sh
+npx lineworks-mcp@preview init cursor
+```
+
+The command installs the package to `~/.local/share/lineworks-mcp`, registers it with the assistant, opens a browser window for you to sign in to LINE WORKS, starts the daemon at login and checks the connection. Signing in is the only step you do yourself. Reopen the assistant when it finishes.
+
+If a step fails, the command says which one. Run the same command again and it continues, keeping the finished steps. Add `--read-only` to block sending, reacting and marking as read. The watcher is set up separately, as described below.
+
+The rest of this page describes each step, for setting up by hand or from source.
+
 ## Set up an assistant
 
 Install Node.js 24 and run these commands from the source directory. The example uses Cursor. The first setup command previews the change. The second registers the server for your user account. Reopen the assistant after registration.
