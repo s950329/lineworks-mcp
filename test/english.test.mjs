@@ -27,3 +27,14 @@ test('source, CLI, tests, scripts, skills and the English README use no CJK char
   }
   assert.deepEqual(violations, [], 'CJK characters in:\n' + violations.join('\n'));
 });
+
+test('the registry entry matches the package name and version', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = async name => JSON.parse(await readFile(new URL('../' + name, import.meta.url), 'utf8'));
+  const [pkg, server] = [await read('package.json'), await read('server.json')];
+  assert.equal(server.name, pkg.mcpName, 'Set "name" in server.json to "mcpName" from package.json.');
+  assert.equal(server.version, pkg.version, 'Set "version" in server.json to the package.json version.');
+  assert.deepEqual(server.packages.map(p => [p.identifier, p.version]), [[pkg.name, pkg.version]],
+    'Set the package entry in server.json to the package.json name and version.');
+  assert.ok(server.description.length <= 100, 'The registry allows at most 100 characters in "description".');
+});

@@ -70,7 +70,7 @@ export async function init(agent, {
   readOnly = false, env = process.env, node = process.execPath, bin = ownBin, run = spawnSync, out = console.log,
   storage = credentialStore({ env }), wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
-  const prefix = env.LW_VIA_NPX === '1' ? 'npx lineworks-mcp@preview' : 'lineworks-mcp';
+  const prefix = env.LW_VIA_NPX === '1' ? 'npx lineworks-mcp' : 'lineworks-mcp';
   const again = `${prefix} init ${agent}${readOnly ? ' --read-only' : ''}`;
   const step = (title, args, hint) => {
     out(`\n${title}`);

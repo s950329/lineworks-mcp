@@ -6,12 +6,14 @@ lineworks-mcp는 본인 계정으로 기존 LINE WORKS 대화방을 이용하기
 
 이 프로젝트는 LINE WORKS가 만든 것이 아니며 LINE WORKS와 관련이 없습니다. 공개 API가 아니라 LINE WORKS 웹 버전과 같은 엔드포인트를 사용하므로 서비스가 바뀌면 작동하지 않을 수 있습니다. 업무용 계정을 연결하기 전에 서비스 약관과 조직의 정책을 확인하세요. [LINE WORKS 서비스 약관](https://line-works.com/en/app/terms/)
 
+[Glama](https://glama.ai/mcp/servers/s950329/lineworks-mcp)에도 등록되어 있습니다.
+
 ## 빠른 시작
 
 Node.js 24와 Google Chrome을 설치한 다음 명령 하나를 실행하세요. `cursor`는 사용하는 어시스턴트로 바꾸세요.
 
 ```sh
-npx lineworks-mcp@preview init cursor
+npx lineworks-mcp init cursor
 ```
 
 이 명령은 패키지를 `~/.local/share/lineworks-mcp`에 설치하고 어시스턴트에 등록합니다. 이어서 LINE WORKS에 로그인할 브라우저 창을 열고, 컴퓨터에 로그인할 때 데몬이 시작되도록 설정한 뒤 연결을 확인합니다. 직접 해야 하는 일은 로그인뿐입니다. 끝나면 어시스턴트를 다시 여세요.
@@ -30,7 +32,7 @@ node bin/lineworks-mcp.mjs setup cursor --dry-run
 node bin/lineworks-mcp.mjs setup cursor
 ```
 
-npm으로 설치할 수도 있습니다. `npm install -g lineworks-mcp@preview`를 실행하세요. 그런 다음 이 페이지의 모든 명령에서 `node bin/lineworks-mcp.mjs` 대신 `lineworks-mcp`를 사용하세요.
+npm으로 설치할 수도 있습니다. `npm install -g lineworks-mcp`를 실행하세요. 그런 다음 이 페이지의 모든 명령에서 `node bin/lineworks-mcp.mjs` 대신 `lineworks-mcp`를 사용하세요.
 
 대상은 `claude-code`, `claude-desktop`, `codex`, `gemini`, `cursor`, `vscode`, `windsurf`, `opencode` 중에서 선택할 수 있습니다. 사용할 어시스턴트를 먼저 설치하세요. Claude Desktop 설정은 macOS에서만 지원합니다. Linux에서는 `claude-code`를 사용하세요.
 
