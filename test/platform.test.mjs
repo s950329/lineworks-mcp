@@ -274,3 +274,20 @@ for (const platform of ['darwin', 'linux']) {
     assert.equal(manager.installed('daemon').installed, false);
   });
 }
+
+test('darwin retries starting a service while launchd is still stopping the previous one', t => {
+  const dir = home(t);
+  let refusals = 2, pauses = 0;
+  const calls = [];
+  const options = { platform: 'darwin', home: dir, uid: 501, env: { LW_STATE_DIR: dir }, node: '/n/node', bin: '/b/cli.mjs',
+    pause: () => { pauses++; },
+    run: (name, args) => {
+      calls.push(args[0]);
+      return { status: args[0] === 'bootstrap' && refusals-- > 0 ? 5 : 0, stdout: '' };
+    } };
+  assert.match(serviceManager(options).manage('daemon', 'install', { readOnly: true }), /Installed the daemon service/);
+  assert.equal(calls.filter(op => op === 'bootstrap').length, 3);
+  assert.equal(pauses, 2);
+  refusals = Infinity;
+  assert.throws(() => serviceManager(options).manage('daemon', 'install'), /launchctl bootstrap failed/);
+});

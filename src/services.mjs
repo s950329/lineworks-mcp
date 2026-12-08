@@ -39,7 +39,8 @@ function installedEnvironment(source, mac) {
 }
 
 export function serviceManager({ platform = process.platform, home = homedir(), env = process.env,
-  run = spawnSync, uid = process.getuid(), node = process.execPath, bin = binPath } = {}) {
+  run = spawnSync, uid = process.getuid(), node = process.execPath, bin = binPath,
+  pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) } = {}) {
   const mac = platform === 'darwin';
   const domain = 'gui/' + uid;
   const command = (name, argv) => run(name, argv, { env, encoding: 'utf8', timeout: 15000 });
@@ -133,7 +134,13 @@ export function serviceManager({ platform = process.platform, home = homedir(), 
     fs.chmodSync(svc.file, 0o600);
     if (mac) {
       unloadMac();
-      check(launchd('bootstrap', domain, svc.file), 'launchctl bootstrap');
+      // launchd may still be stopping the previous service: retry while it reports a failure.
+      let started = launchd('bootstrap', domain, svc.file);
+      for (let attempt = 0; started.status !== 0 && attempt < 20; attempt++) {
+        pause(500);
+        started = launchd('bootstrap', domain, svc.file);
+      }
+      check(started, 'launchctl bootstrap');
     } else {
       check(systemd('daemon-reload'), 'systemctl daemon-reload');
       check(systemd('enable', '--now', unit), 'systemctl enable');

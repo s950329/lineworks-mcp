@@ -63,7 +63,9 @@ export async function diagnose({ env = process.env, services = serviceManager({ 
     if (watch.installed) {
       if (!watch.running) ok = false;
       if (!config.watch?.webhook_url) problem('Set watch.webhook_url in the configuration file.');
-      lines.push('Watched chats: ' + (config.watch?.chats?.length ?? 0));
+      const excluded = config.watch?.exclude_chats?.length ?? 0;
+      lines.push('Watched chats: ' + (config.watch?.chats === 'all' ? 'all' : config.watch?.chats?.length ?? 0) +
+        (excluded ? ' (' + excluded + ' excluded)' : ''));
       const stat = fs.statSync(path.join(locations.watch, 'state.json'), { throwIfNoEntry: false });
       if (!stat) problem('The watcher has not completed a poll.');
       else {

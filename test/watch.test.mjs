@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { LocalStore } from '../src/store.mjs';
-import { pollWatch, deliver, watchSettings, watchLock } from '../src/watch.mjs';
+import { pollWatch, deliver, watchSettings, watchLock, watchedChats } from '../src/watch.mjs';
 
 const now = Date.UTC(2025, 0, 1);
 const cfg = watchSettings({ watch: { chats: [101, 102], quiet_seconds: 0, short_reply_patterns: ['ok'] } });
@@ -259,5 +259,26 @@ test('a recall or account change while an earlier webhook is in flight is checke
       f.store.setMeta('me', JSON.stringify(f.me));
     } else await posted;
     assert.equal(api.requests.length, 1);
+  }
+});
+
+test('"all" watches every chat except the excluded ones', t => {
+  const f = fixture(t);
+  const all = watchSettings({ watch: { chats: 'all', exclude_chats: [102], quiet_seconds: 0 } });
+  const start = f.poll(null, all);
+  f.msg(1);
+  f.msg(2, { channelNo: 102 });
+  f.msg(3, { channelNo: 103 });
+  const state = f.poll(start, all);
+  assert.deepEqual(state.outbox.map(batch => batch.channel_no).sort(), [101, 103]);
+  // An exclusion also applies to a listed chat, and removes batches already waiting.
+  const narrowed = watchSettings({ watch: { chats: 'all', exclude_chats: [102, 103], quiet_seconds: 0 } });
+  assert.deepEqual(f.poll(state, narrowed).outbox.map(batch => batch.channel_no), [101]);
+  const listed = watchSettings({ watch: { chats: [101, 102], exclude_chats: [101] } });
+  assert.equal(watchedChats(listed).has(101), false);
+  assert.equal(watchedChats(listed).has('102'), true);
+  assert.equal(watchedChats(listed).has(103), false);
+  for (const watch of [{ chats: 'every' }, { chats: 'all', exclude_chats: 'none' }, { chats: 'all', exclude_chats: [0] }, {}]) {
+    assert.throws(() => watchSettings({ watch }), /watch\.(chats|exclude_chats)/);
   }
 });

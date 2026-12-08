@@ -59,7 +59,7 @@ export async function runDaemon(env = process.env) {
     readOnly: env.LW_READ_ONLY === '1' || env.LW_READ_ONLY === 'true',
     keepAlive,
     storage: credentialStore({ env }),
-    subscribeChannels: config.watch?.chats || [],
+    subscribeChannels: Array.isArray(config.watch?.chats) ? config.watch.chats : [],
     pushHost: config.push_host || null,
     dbPath: files.db,
     mediaDir: files.media,
