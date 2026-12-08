@@ -12,8 +12,12 @@ const iso = ms => new Date(ms).toISOString();
 
 export function watchSettings(config) {
   const watch = { ...defaults, ...config.watch };
-  if (!Array.isArray(watch.chats) || !watch.chats.every(id => Number.isSafeInteger(Number(id)) && Number(id) > 0)) {
-    throw new Error('Set watch.chats to an array of chat numbers in the configuration file.');
+  const numbers = list => Array.isArray(list) && list.every(id => Number.isSafeInteger(Number(id)) && Number(id) > 0);
+  if (watch.chats !== 'all' && !numbers(watch.chats)) {
+    throw new Error('Set watch.chats to an array of chat numbers, or to "all", in the configuration file.');
+  }
+  if (watch.exclude_chats !== undefined && !numbers(watch.exclude_chats)) {
+    throw new Error('Set watch.exclude_chats to an array of chat numbers in the configuration file.');
   }
   for (const key of Object.keys(defaults)) {
     if (typeof watch[key] !== 'number' || !Number.isFinite(watch[key]) || watch[key] < 0 || (key === 'poll_seconds' && watch[key] === 0)) {
@@ -140,6 +144,13 @@ function closeReady(db, state, watch, now, preview) {
   }
 }
 
+/** Which chats the settings cover: the listed ones, or every chat with "all", minus the excluded ones. */
+export function watchedChats(watch) {
+  const listed = watch.chats === 'all' ? null : new Set(watch.chats.map(String));
+  const excluded = new Set((watch.exclude_chats ?? []).map(String));
+  return { has: id => (listed === null || listed.has(String(id))) && !excluded.has(String(id)) };
+}
+
 export function pollWatch(filename, previous, watch, { now = Date.now(), preview = false } = {}) {
   const id = identity(filename);
   const db = new DatabaseSync(filename, { readOnly: true, timeout: 5000 });
@@ -148,7 +159,7 @@ export function pollWatch(filename, previous, watch, { now = Date.now(), preview
     const me = account(db);
     if (!me) throw new Error('The message store has no account yet.');
     const top = db.prepare('SELECT COALESCE(MAX(rowid), 0) AS top FROM messages').get().top;
-    const chats = new Set(watch.chats.map(String));
+    const chats = watchedChats(watch);
     const cutoff = now - watch.max_age_minutes * 60000;
     const reset = !previous || !same(previous.db, id) || !same(previous.account, me) || top < previous.last_rowid;
     const state = reset ? initial(db, id, me, top, chats, cutoff, previous) : structuredClone(previous);

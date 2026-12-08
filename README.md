@@ -106,6 +106,8 @@ Create `~/.config/lineworks-mcp/config.json` with a webhook you control and chat
 
 The webhook URL may carry a key, so make the file readable only by you: `chmod 600 ~/.config/lineworks-mcp/config.json`.
 
+To watch every chat, set `"chats": "all"`. List chats to leave out in `"exclude_chats": [102, 103]`, which also works with a list of chats. The daemon follows about 20 recently active chats in real time and picks up the others at its next sync, so install it with `--keep-alive` when you watch every chat.
+
 Run these commands from the package directory.
 
 ```sh
