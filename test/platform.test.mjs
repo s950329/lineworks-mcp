@@ -31,7 +31,8 @@ for (const platform of ['darwin', 'linux']) {
     assert.equal(store.present(), true);
     assert.equal(calls.some(([, args]) => args.some(arg => arg.includes(value) || arg.includes('synthetic-value-123'))), false);
     assert.ok(value.length > 0);
-    const [command, args, options] = calls[0];
+    // On macOS a save first reads the current item, to know which parts to remove afterwards.
+    const [command, args, options] = platform === 'darwin' ? calls.find(([, argv]) => argv[0] === '-i') : calls[0];
     if (platform === 'darwin') {
       assert.equal(command, 'security');
       assert.deepEqual(args, ['-i']);
@@ -47,6 +48,62 @@ for (const platform of ['darwin', 'linux']) {
     }
   });
 }
+
+test('darwin stores a large value in parts, reads it back and removes parts no longer needed', t => {
+  const items = new Map();
+  const lines = [];
+  let failAt = Infinity;
+  let onRead = () => {};
+  const run = (name, args, opts) => {
+    if (args[0] === '-i') {
+      lines.push(opts.input);
+      if (--failAt < 0) return { status: 1, stdout: '', stderr: '' };
+      const [, account, value] = /-a (\S+) -l "LINE WORKS MCP" -w (\S+)\n$/.exec(opts.input);
+      items.set(account, value);
+      return { status: 0, stdout: '', stderr: '' };
+    }
+    const account = args[args.indexOf('-a') + 1];
+    if (args[0] === 'find-generic-password') onRead(account);
+    if (!items.has(account)) return { status: 44, stdout: '', stderr: '' };
+    if (args[0] === 'delete-generic-password') items.delete(account);
+    return { status: 0, stdout: items.get(account) ?? '', stderr: '' };
+  };
+  const store = credentialStore({ platform: 'darwin', env: { LW_STATE_DIR: home(t) }, run });
+  const large = { deviceId: 'sample', cookies: Array.from({ length: 60 }, (_, i) => ({ name: 'c' + i, value: 'v'.repeat(100) })) };
+  store.save(large);
+  assert.equal(items.size, 4);
+  assert.ok(lines.every(line => Buffer.byteLength(line) < 4000));
+  assert.deepEqual(store.load().cookies, large.cookies);
+  // A save that fails part-way, at any step, leaves the previous sign-in readable and no stray items.
+  const other = { deviceId: 'sample', cookies: large.cookies.map(c => ({ ...c, value: 'w'.repeat(100) })) };
+  for (const step of [0, 1, 2, 3]) {
+    const snapshot = new Map(items);
+    failAt = step;
+    assert.throws(() => store.save(other), /keychain/);
+    failAt = Infinity;
+    assert.deepEqual(items, snapshot);
+    assert.deepEqual(store.load().cookies, large.cookies);
+  }
+  store.save(other);
+  assert.equal(items.size, 4);
+  assert.deepEqual(store.load().cookies, other.cookies);
+  // Another process replaces the sign-in while this one is between two reads: the read starts over.
+  const writer = credentialStore({ platform: 'darwin', env: { LW_STATE_DIR: home(t) }, run });
+  let replaced = false;
+  onRead = account => {
+    if (replaced || account === 'session') return;
+    replaced = true;
+    writer.save(large);
+  };
+  assert.deepEqual(store.load().cookies, large.cookies);
+  assert.equal(replaced, true);
+  onRead = () => {};
+  assert.equal(store.update('sample', { deviceId: 'sample', cookies: [] }), true);
+  assert.deepEqual([...items.keys()], ['session']);
+  assert.deepEqual(store.load().cookies, []);
+  items.set('session', 'parts:abc123:2:' + items.get('session'));
+  assert.throws(() => store.load(), /unreadable/);
+});
 
 test('secure storage distinguishes missing records and unavailable services without echoing stderr', () => {
   for (const platform of ['linux', 'darwin']) {
