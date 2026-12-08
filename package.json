@@ -1,9 +1,20 @@
 {
   "name": "lineworks-mcp",
   "version": "0.1.0-preview.1",
-  "private": true,
   "description": "An unofficial MCP project for personal LINE WORKS accounts",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/s950329/lineworks-mcp.git"
+  },
+  "homepage": "https://github.com/s950329/lineworks-mcp#readme",
+  "bugs": "https://github.com/s950329/lineworks-mcp/issues",
+  "keywords": [
+    "mcp",
+    "lineworks",
+    "line-works",
+    "model-context-protocol"
+  ],
   "type": "module",
   "os": [
     "darwin",

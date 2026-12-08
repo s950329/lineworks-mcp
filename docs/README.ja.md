@@ -16,6 +16,8 @@ node bin/lineworks-mcp.mjs setup cursor --dry-run
 node bin/lineworks-mcp.mjs setup cursor
 ```
 
+npm からインストールすることもできます。`npm install -g lineworks-mcp@preview` を実行してください。以降、このページのコマンドでは `node bin/lineworks-mcp.mjs` の代わりに `lineworks-mcp` を使います。
+
 指定できるアシスタントは `claude-code`、`claude-desktop`、`codex`、`gemini`、`cursor`、`vscode`、`windsurf`、`opencode` です。使用するアシスタントを先にインストールしてください。Claude Desktop の設定は macOS のみ対応しています。Linux では `claude-code` を使用してください。
 
 プレビュー版の登録名は `lineworks-mcp-preview` です。ソースや Node の移動後に名前の衝突が報告された場合は、古い登録がこのプレビュー版を指していることを確認してから、その登録を削除して setup を再実行してください。Claude Code では `claude mcp remove --scope user lineworks-mcp-preview` で削除できます。
