@@ -48,6 +48,33 @@ for (const platform of ['darwin', 'linux']) {
   });
 }
 
+test('darwin stores a large value in parts, reads it back and removes parts no longer needed', t => {
+  const items = new Map();
+  const lines = [];
+  const store = credentialStore({ platform: 'darwin', env: { LW_STATE_DIR: home(t) }, run: (name, args, opts) => {
+    if (args[0] === '-i') {
+      lines.push(opts.input);
+      const [, account, value] = /-a (\S+) -l "LINE WORKS MCP" -w (\S+)\n$/.exec(opts.input);
+      items.set(account, value);
+      return { status: 0, stdout: '', stderr: '' };
+    }
+    const account = args[args.indexOf('-a') + 1];
+    if (!items.has(account)) return { status: 44, stdout: '', stderr: '' };
+    if (args[0] === 'delete-generic-password') items.delete(account);
+    return { status: 0, stdout: items.get(account) ?? '', stderr: '' };
+  } });
+  const large = { deviceId: 'sample', cookies: Array.from({ length: 60 }, (_, i) => ({ name: 'c' + i, value: 'v'.repeat(100) })) };
+  store.save(large);
+  assert.deepEqual([...items.keys()].sort(), ['session', 'session.1', 'session.2', 'session.3']);
+  assert.ok(lines.every(line => Buffer.byteLength(line) < 4000));
+  assert.deepEqual(store.load().cookies, large.cookies);
+  assert.equal(store.update('sample', { deviceId: 'sample', cookies: [] }), true);
+  assert.deepEqual([...items.keys()], ['session']);
+  assert.deepEqual(store.load().cookies, []);
+  items.set('session', 'parts:2:' + items.get('session'));
+  assert.throws(() => store.load(), /unreadable/);
+});
+
 test('secure storage distinguishes missing records and unavailable services without echoing stderr', () => {
   for (const platform of ['linux', 'darwin']) {
     const missing = credentialStore({ platform, env: {}, run: () => ({ status: platform === 'darwin' ? 44 : 1, stderr: '' }) });

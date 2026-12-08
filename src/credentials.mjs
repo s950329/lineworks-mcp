@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { stateDirectory } from './status.mjs';
 
+// Characters of the stored value per macOS keychain item, well under the command line limit.
+const MAC_PART_SIZE = 2800;
 const LOCK_WAIT_MS = 10000;
 const LOCK_STALE_MS = 30000;
 
@@ -44,12 +46,25 @@ export function credentialStore({ platform = process.platform, env = process.env
   const exec = (name, argv, input) => run(name, argv, {
     env, encoding: 'utf8', stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'], input, timeout: 15000,
   });
+  // The macOS keychain command accepts a limited line length, so a large value is stored in parts:
+  // the main item holds "parts:<count>:<first part>" and the rest go to "session.1", "session.2", ...
+  const partArgs = index => ['-s', service, '-a', account + '.' + index];
   function load() {
     const result = exec(command, mac ? ['find-generic-password', ...args, '-w'] : ['lookup', ...args]);
     if (mac ? result.status === 44 : result.status === 1 && !result.stderr?.trim()) return null;
     if (result.status !== 0) throw failed();
+    let encoded = result.stdout.trim();
+    const parts = mac && /^parts:(\d+):(.*)$/.exec(encoded);
+    if (parts) {
+      encoded = parts[2];
+      for (let index = 1; index < Number(parts[1]); index++) {
+        const part = exec(command, ['find-generic-password', ...partArgs(index), '-w']);
+        if (part.status !== 0) throw new Error('The stored credential is unreadable. Sign in again.');
+        encoded += part.stdout.trim();
+      }
+    }
     try {
-      return JSON.parse(Buffer.from(result.stdout.trim(), 'base64').toString('utf8'));
+      return JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
     } catch {
       throw new Error('The stored credential is unreadable. Sign in again.');
     }
@@ -60,9 +75,19 @@ export function credentialStore({ platform = process.platform, env = process.env
     let result;
     if (mac) {
       const label = '"' + service.replace(/(["\\])/g, '\\$1') + '"';
-      const line = 'add-generic-password -U -s ' + label + ' -a session -l "LINE WORKS MCP" -w ' + encoded + '\n';
-      if (Buffer.byteLength(line) >= 4000) throw new Error('Credential exceeds the keychain command size limit.');
-      result = exec(command, ['-i'], line);
+      const chunks = encoded.match(new RegExp('.{1,' + MAC_PART_SIZE + '}', 'g'));
+      const add = (name, value) => exec(command, ['-i'],
+        'add-generic-password -U -s ' + label + ' -a ' + name + ' -l "LINE WORKS MCP" -w ' + value + '\n');
+      const ok = r => r.status === 0 && !/error|fail|returned/i.test(r.stderr || '');
+      // Later parts first: the main item, which says how many parts to read, changes last.
+      for (let index = chunks.length - 1; index >= 1; index--) {
+        if (!ok(add(account + '.' + index, chunks[index]))) throw failed();
+      }
+      result = add(account, chunks.length > 1 ? 'parts:' + chunks.length + ':' + chunks[0] : chunks[0]);
+      // Remove parts left over from an earlier, larger value.
+      for (let index = chunks.length; ok(result) && index < 64; index++) {
+        if (exec(command, ['delete-generic-password', ...partArgs(index)]).status !== 0) break;
+      }
     } else {
       result = exec(command, ['store', '--label=LINE WORKS MCP', ...args], encoded);
     }
