@@ -86,7 +86,8 @@ export async function init(agent, {
     step('Step 2 of 4: signing in to LINE WORKS', ['login'], 'Sign-in did not finish.');
   }
 
-  step('Step 3 of 4: starting the daemon at login', ['daemon', 'install', readOnly ? '--read-only' : '--allow-send'],
+  step('Step 3 of 4: starting the daemon at login', // Without the flag an installed daemon keeps its current setting.
+    ['daemon', 'install', ...(readOnly ? ['--read-only'] : [])],
     'The daemon was not installed. See the message above.');
 
   out('\nStep 4 of 4: checking the connection');

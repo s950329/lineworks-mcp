@@ -28,8 +28,24 @@ function harness({ present = false, fail = null, doctorFailures = 0 } = {}) {
 test('init registers, signs in, installs the daemon and checks the connection, in that order', async () => {
   const { calls, lines, options } = harness();
   await init('cursor', options);
-  assert.deepEqual(calls, ['setup cursor', 'login', 'daemon install --allow-send', 'doctor']);
+  assert.deepEqual(calls, ['setup cursor', 'login', 'daemon install', 'doctor']);
   assert.match(lines.join('\n'), /Step 4 of 4[\s\S]*Account connection: ready[\s\S]*Done\. Reopen cursor/);
+});
+
+test('init without --read-only keeps the setting of a daemon that is already installed', async (t) => {
+  const { serviceManager } = await import('../src/services.mjs');
+  const home = temp(t);
+  const manager = serviceManager({ platform: 'linux', home, uid: 501, env: { LW_STATE_DIR: home }, node: '/n/node', bin: '/b/cli.mjs',
+    run: () => ({ status: 0, stdout: '' }) });
+  manager.manage('daemon', 'install', { readOnly: true });
+  const { options } = harness({ present: true });
+  // Apply the daemon step exactly as the CLI would parse it.
+  const run = (node, [bin, ...args]) => {
+    if (args[0] === 'daemon') manager.manage('daemon', 'install', { readOnly: args.includes('--read-only') ? true : args.includes('--allow-send') ? false : undefined });
+    return { status: 0, stdout: '' };
+  };
+  await init('cursor', { ...options, run });
+  assert.equal(manager.installed('daemon').env.LW_READ_ONLY, '1');
 });
 
 test('init skips sign-in when a sign-in is stored and passes read-only to the daemon', async () => {
