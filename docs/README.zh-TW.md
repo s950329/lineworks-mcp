@@ -6,6 +6,20 @@ lineworks-mcp 是以本人帳號處理既有 LINE WORKS 聊天室的非官方專
 
 本專案並非由 LINE WORKS 製作，也與其沒有關聯。它使用 LINE WORKS 網頁版的介面，不是公開的 API，服務變更時可能失效。連接工作帳號前，請先核對服務條款和組織規定。[LINE WORKS 服務條款](https://line-works.com/en/app/terms/)
 
+## 快速開始
+
+先安裝 Node.js 24 和 Google Chrome，再執行一行指令。把 `cursor` 換成你用的助理。
+
+```sh
+npx lineworks-mcp@preview init cursor
+```
+
+這個指令會把套件安裝到 `~/.local/share/lineworks-mcp`，註冊到助理，開啟瀏覽器視窗讓你登入 LINE WORKS，設定背景服務在登入電腦時啟動，最後檢查連線。你只需要親手完成登入。結束後重新開啟助理。
+
+哪一步失敗，指令會說明。重新執行同一行指令就會接著做，已完成的步驟會保留。加上 `--read-only` 可以禁止傳送訊息、回應表情和標示已讀。監看程式要另外設定，見下方說明。
+
+本頁其餘內容說明各個步驟，供手動設定或從原始碼安裝時參考。
+
 ## 接到 AI 助理
 
 安裝 Node.js 24 後，在原始碼目錄執行以下指令。以 Cursor 為例，第一個 setup 指令會預覽變更，第二個才會寫入你的使用者設定。完成後重新開啟助理。
