@@ -96,7 +96,7 @@ export function serviceManager({ platform = process.platform, home = homedir(), 
     }
     for (const key of Object.keys(values)) if (!serviceKeys.includes(key)) delete values[key];
     const config = loadConfig(paths(values, home).config);
-    if (name === 'watch' && (!config.watch?.webhook_url || !Array.isArray(config.watch?.chats))) {
+    if (name === 'watch' && (!config.watch?.webhook_url || (config.watch.chats !== 'all' && !Array.isArray(config.watch.chats)))) {
       throw new Error('Set watch.webhook_url and watch.chats in the configuration file before installing.');
     }
     if (name === 'daemon') {

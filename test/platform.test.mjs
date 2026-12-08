@@ -291,3 +291,20 @@ test('darwin retries starting a service while launchd is still stopping the prev
   refusals = Infinity;
   assert.throws(() => serviceManager(options).manage('daemon', 'install'), /launchctl bootstrap failed/);
 });
+
+for (const platform of ['darwin', 'linux']) {
+  test(platform + ' installs the watch service when every chat is watched, and refuses incomplete settings', t => {
+    const dir = home(t);
+    const config = path.join(dir, 'config.json');
+    const manager = serviceManager({ platform, home: dir, uid: 501, env: { LW_STATE_DIR: dir, LW_CONFIG: config },
+      node: '/n/node', bin: '/b/cli.mjs', run: () => ({ status: 0, stdout: '' }) });
+    fs.writeFileSync(config, JSON.stringify({ watch: { chats: 'all', exclude_chats: [102], webhook_url: 'https://example.invalid/sample' } }));
+    manager.watch('install');
+    assert.equal(manager.installed('watch').installed, true);
+    manager.watch('uninstall');
+    for (const watch of [{ chats: 'all' }, { webhook_url: 'https://example.invalid/sample' }, { chats: 'every', webhook_url: 'https://example.invalid/sample' }]) {
+      fs.writeFileSync(config, JSON.stringify({ watch }));
+      assert.throws(() => manager.watch('install'), /watch\.webhook_url and watch\.chats/);
+    }
+  });
+}
