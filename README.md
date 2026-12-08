@@ -16,6 +16,8 @@ node bin/lineworks-mcp.mjs setup cursor --dry-run
 node bin/lineworks-mcp.mjs setup cursor
 ```
 
+To install from npm instead, run `npm install -g lineworks-mcp@preview`. Then use `lineworks-mcp` in place of `node bin/lineworks-mcp.mjs` in every command on this page.
+
 Available targets are `claude-code`, `claude-desktop`, `codex`, `gemini`, `cursor`, `vscode`, `windsurf`, and `opencode`. Install the target assistant first. Claude Desktop setup is available on macOS. On Linux, use `claude-code`.
 
 The preview registers as `lineworks-mcp-preview`. If you move the source or Node executable and setup reports a collision, inspect the old preview entry, remove it from your assistant, and register it again. For Claude Code, use `claude mcp remove --scope user lineworks-mcp-preview` after checking the old entry.
