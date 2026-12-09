@@ -36,7 +36,7 @@ npm からインストールすることもできます。`npm install -g linewo
 
 指定できるアシスタントは `claude-code`、`claude-desktop`、`codex`、`gemini`、`cursor`、`vscode`、`windsurf`、`opencode` です。使用するアシスタントを先にインストールしてください。Claude Desktop の設定は macOS のみ対応しています。Linux では `claude-code` を使用してください。
 
-setup は `lineworks-mcp` という名前で登録します。0.1.1 より前のバージョンの登録名は `lineworks-mcp-preview` でした。以前のバージョンで設定した場合は、setup の実行後にその古い登録を削除してください。削除しないとツールが二重に表示されます。Claude Code では `claude mcp remove --scope user lineworks-mcp-preview` で削除できます。ソースや Node の移動後に名前の衝突が報告された場合は、既存の `lineworks-mcp` の登録を確認してから削除し、setup を再実行してください。
+setup は `lineworks-mcp` という名前で登録します。ソースや Node の移動後に名前の衝突が報告された場合は、既存の `lineworks-mcp` の登録を確認してから削除し、setup を再実行してください。Claude Code では `claude mcp remove --scope user lineworks-mcp` で削除できます。
 
 lineworks-mcp は macOS と Linux に対応しています。Windows には現在対応していません。
 
