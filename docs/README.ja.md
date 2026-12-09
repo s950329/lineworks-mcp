@@ -38,7 +38,7 @@ npm からインストールすることもできます。`npm install -g linewo
 
 プレビュー版の登録名は `lineworks-mcp-preview` です。ソースや Node の移動後に名前の衝突が報告された場合は、古い登録がこのプレビュー版を指していることを確認してから、その登録を削除して setup を再実行してください。Claude Code では `claude mcp remove --scope user lineworks-mcp-preview` で削除できます。
 
-このプレビュー版は macOS と Linux に対応しています。Windows には現在対応していません。
+lineworks-mcp は macOS と Linux に対応しています。Windows には現在対応していません。
 
 ## ログインして常駐プログラムを起動する
 

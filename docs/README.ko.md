@@ -38,7 +38,7 @@ npm으로 설치할 수도 있습니다. `npm install -g lineworks-mcp`를 실�
 
 미리 보기 버전의 등록 이름은 `lineworks-mcp-preview`입니다. 소스 코드나 Node 실행 파일을 옮긴 뒤 이름이 충돌하면 기존 항목이 이 미리 보기 버전을 가리키는지 확인한 후 해당 항목을 제거하고 setup을 다시 실행하세요. Claude Code에서는 `claude mcp remove --scope user lineworks-mcp-preview`로 확인한 항목을 제거할 수 있습니다.
 
-이 미리 보기 버전은 macOS와 Linux를 지원하며, Windows는 아직 지원하지 않습니다.
+lineworks-mcp는 macOS와 Linux를 지원하며, Windows는 아직 지원하지 않습니다.
 
 ## 로그인하고 백그라운드 프로그램 시작하기
 

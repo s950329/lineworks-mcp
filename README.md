@@ -38,7 +38,7 @@ Available targets are `claude-code`, `claude-desktop`, `codex`, `gemini`, `curso
 
 The preview registers as `lineworks-mcp-preview`. If you move the source or Node executable and setup reports a collision, inspect the old preview entry, remove it from your assistant, and register it again. For Claude Code, use `claude mcp remove --scope user lineworks-mcp-preview` after checking the old entry.
 
-This preview supports macOS and Linux. Windows is not supported yet.
+lineworks-mcp supports macOS and Linux. Windows is not supported yet.
 
 ## Sign in and start the daemon
 
