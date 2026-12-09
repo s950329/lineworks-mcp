@@ -36,7 +36,7 @@ To install from npm instead, run `npm install -g lineworks-mcp`. Then use `linew
 
 Available targets are `claude-code`, `claude-desktop`, `codex`, `gemini`, `cursor`, `vscode`, `windsurf`, and `opencode`. Install the target assistant first. Claude Desktop setup is available on macOS. On Linux, use `claude-code`.
 
-The preview registers as `lineworks-mcp-preview`. If you move the source or Node executable and setup reports a collision, inspect the old preview entry, remove it from your assistant, and register it again. For Claude Code, use `claude mcp remove --scope user lineworks-mcp-preview` after checking the old entry.
+Setup registers the server as `lineworks-mcp`. Versions before 0.1.1 registered it as `lineworks-mcp-preview`. If you set it up with an earlier version, remove that old entry after running setup so the tools do not appear twice. For Claude Code, use `claude mcp remove --scope user lineworks-mcp-preview`. If you move the source or Node executable and setup reports a collision, inspect the existing `lineworks-mcp` entry, remove it from your assistant, and run setup again.
 
 lineworks-mcp supports macOS and Linux. Windows is not supported yet.
 
@@ -72,7 +72,7 @@ When you call an MCP tool, its result is available to the AI service selected in
 
 ## Chat tools
 
-The following tools appear in the assistant under `lineworks-mcp-preview`. For example, use `list_chats` to find a channel number, then use `get_messages` with that number.
+The following tools appear in the assistant under `lineworks-mcp`. For example, use `list_chats` to find a channel number, then use `get_messages` with that number.
 
 | Tool | What it does |
 | --- | --- |

@@ -36,7 +36,7 @@ node bin/lineworks-mcp.mjs setup claude-code
 
 可選的助理有 `claude-code`、`claude-desktop`、`codex`、`gemini`、`cursor`、`vscode`、`windsurf`、`opencode`。請先安裝要使用的助理。Claude Desktop 只能在 macOS 上設定，Linux 請改用 `claude-code`。
 
-預覽版登記名稱為 `lineworks-mcp-preview`。如果移動原始碼或 Node 執行檔後出現名稱衝突，先確認舊項目指向這份預覽版，再從助理移除該項目並重新執行 setup。Claude Code 可使用 `claude mcp remove --scope user lineworks-mcp-preview` 移除已確認的舊項目。
+setup 會以 `lineworks-mcp` 的名稱登記。0.1.1 之前的版本登記名稱是 `lineworks-mcp-preview`。如果你用舊版設定過，執行 setup 後請移除那個舊項目，以免工具出現兩次。Claude Code 可使用 `claude mcp remove --scope user lineworks-mcp-preview`。如果移動原始碼或 Node 執行檔後出現名稱衝突，先確認現有的 `lineworks-mcp` 項目，再從助理移除並重新執行 setup。
 
 lineworks-mcp 支援 macOS 和 Linux，目前不支援 Windows。
 
@@ -72,7 +72,7 @@ macOS 的登入資料存放在鑰匙圈。Linux 使用桌面工作階段的 Secr
 
 ## 聊天工具
 
-以下工具會以 `lineworks-mcp-preview` 的名稱出現在助理中。例如先用 `list_chats` 找到聊天室編號，再用 `get_messages` 讀取該聊天室。
+以下工具會以 `lineworks-mcp` 的名稱出現在助理中。例如先用 `list_chats` 找到聊天室編號，再用 `get_messages` 讀取該聊天室。
 
 | 工具 | 用途 |
 | --- | --- |

@@ -4,7 +4,7 @@ import path from 'node:path';
 import jsonc from 'jsonc-parser';
 
 const { applyEdits, createScanner, getNodeValue, modify, parseTree, SyntaxKind } = jsonc;
-export const registrationName = 'lineworks-mcp-preview';
+export const registrationName = 'lineworks-mcp';
 const serverPath = ['mcpServers', registrationName];
 
 function objectProperty(object, name, file) {

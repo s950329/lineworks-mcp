@@ -36,7 +36,7 @@ npm으로 설치할 수도 있습니다. `npm install -g lineworks-mcp`를 실�
 
 대상은 `claude-code`, `claude-desktop`, `codex`, `gemini`, `cursor`, `vscode`, `windsurf`, `opencode` 중에서 선택할 수 있습니다. 사용할 어시스턴트를 먼저 설치하세요. Claude Desktop 설정은 macOS에서만 지원합니다. Linux에서는 `claude-code`를 사용하세요.
 
-미리 보기 버전의 등록 이름은 `lineworks-mcp-preview`입니다. 소스 코드나 Node 실행 파일을 옮긴 뒤 이름이 충돌하면 기존 항목이 이 미리 보기 버전을 가리키는지 확인한 후 해당 항목을 제거하고 setup을 다시 실행하세요. Claude Code에서는 `claude mcp remove --scope user lineworks-mcp-preview`로 확인한 항목을 제거할 수 있습니다.
+setup은 `lineworks-mcp`라는 이름으로 등록합니다. 0.1.1 이전 버전의 등록 이름은 `lineworks-mcp-preview`였습니다. 이전 버전으로 설정했다면 setup을 실행한 뒤 기존 항목을 제거하세요. 제거하지 않으면 도구가 두 번 표시됩니다. Claude Code에서는 `claude mcp remove --scope user lineworks-mcp-preview`로 제거할 수 있습니다. 소스 코드나 Node 실행 파일을 옮긴 뒤 이름이 충돌하면 기존 `lineworks-mcp` 항목을 확인한 후 제거하고 setup을 다시 실행하세요.
 
 lineworks-mcp는 macOS와 Linux를 지원하며, Windows는 아직 지원하지 않습니다.
 
@@ -72,7 +72,7 @@ macOS에서는 로그인 정보를 키체인에 저장합니다. Linux에서는 
 
 ## 대화 도구
 
-다음 도구는 어시스턴트에 `lineworks-mcp-preview`라는 이름으로 표시됩니다. 예를 들어 `list_chats`로 대화방 번호를 찾은 다음 그 번호로 `get_messages`를 사용합니다.
+다음 도구는 어시스턴트에 `lineworks-mcp`라는 이름으로 표시됩니다. 예를 들어 `list_chats`로 대화방 번호를 찾은 다음 그 번호로 `get_messages`를 사용합니다.
 
 | 도구 | 기능 |
 | --- | --- |

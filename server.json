@@ -3,7 +3,7 @@
   "name": "io.github.s950329/lineworks-mcp",
   "title": "LINE WORKS MCP (unofficial)",
   "description": "Unofficial LINE WORKS chat for AI assistants: read, search and send with your own account.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "repository": {
     "url": "https://github.com/s950329/lineworks-mcp",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "npm",
       "identifier": "lineworks-mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       }
