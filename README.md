@@ -10,10 +10,10 @@ Also listed on [Glama](https://glama.ai/mcp/servers/s950329/lineworks-mcp).
 
 ## Quick start
 
-Install Node.js 24 and Google Chrome, then run one command. Replace `cursor` with your assistant.
+Install Node.js 24 and Google Chrome, then run one command. Replace `claude-code` with your assistant.
 
 ```sh
-npx lineworks-mcp init cursor
+npx lineworks-mcp init claude-code
 ```
 
 The command installs the package to `~/.local/share/lineworks-mcp`, registers it with the assistant, opens a browser window for you to sign in to LINE WORKS, starts the daemon at login and checks the connection. Signing in is the only step you do yourself. Reopen the assistant when it finishes.
@@ -24,12 +24,12 @@ The rest of this page describes each step, for setting up by hand or from source
 
 ## Set up an assistant
 
-Install Node.js 24 and run these commands from the source directory. The example uses Cursor. The first setup command previews the change. The second registers the server for your user account. Reopen the assistant after registration.
+Install Node.js 24 and run these commands from the source directory. The example uses Claude Code. The first setup command previews the change. The second registers the server for your user account. Reopen the assistant after registration.
 
 ```sh
 npm ci
-node bin/lineworks-mcp.mjs setup cursor --dry-run
-node bin/lineworks-mcp.mjs setup cursor
+node bin/lineworks-mcp.mjs setup claude-code --dry-run
+node bin/lineworks-mcp.mjs setup claude-code
 ```
 
 To install from npm instead, run `npm install -g lineworks-mcp`. Then use `lineworks-mcp` in place of `node bin/lineworks-mcp.mjs` in every command on this page.
