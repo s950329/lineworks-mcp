@@ -10,10 +10,10 @@ lineworks-mcp 是以本人帳號處理既有 LINE WORKS 聊天室的非官方專
 
 ## 快速開始
 
-先安裝 Node.js 24 和 Google Chrome，再執行一行指令。把 `cursor` 換成你用的助理。
+先安裝 Node.js 24 和 Google Chrome，再執行一行指令。把 `claude-code` 換成你用的助理。
 
 ```sh
-npx lineworks-mcp init cursor
+npx lineworks-mcp init claude-code
 ```
 
 這個指令會把套件安裝到 `~/.local/share/lineworks-mcp`，註冊到助理，開啟瀏覽器視窗讓你登入 LINE WORKS，設定背景服務在登入電腦時啟動，最後檢查連線。你只需要親手完成登入。結束後重新開啟助理。
@@ -24,12 +24,12 @@ npx lineworks-mcp init cursor
 
 ## 接到 AI 助理
 
-安裝 Node.js 24 後，在原始碼目錄執行以下指令。以 Cursor 為例，第一個 setup 指令會預覽變更，第二個才會寫入你的使用者設定。完成後重新開啟助理。
+安裝 Node.js 24 後，在原始碼目錄執行以下指令。以 Claude Code 為例，第一個 setup 指令會預覽變更，第二個才會寫入你的使用者設定。完成後重新開啟助理。
 
 ```sh
 npm ci
-node bin/lineworks-mcp.mjs setup cursor --dry-run
-node bin/lineworks-mcp.mjs setup cursor
+node bin/lineworks-mcp.mjs setup claude-code --dry-run
+node bin/lineworks-mcp.mjs setup claude-code
 ```
 
 也可以從 npm 安裝：執行 `npm install -g lineworks-mcp`。之後本頁所有指令裡的 `node bin/lineworks-mcp.mjs` 都改用 `lineworks-mcp`。

@@ -10,10 +10,10 @@ lineworks-mcp는 본인 계정으로 기존 LINE WORKS 대화방을 이용하기
 
 ## 빠른 시작
 
-Node.js 24와 Google Chrome을 설치한 다음 명령 하나를 실행하세요. `cursor`는 사용하는 어시스턴트로 바꾸세요.
+Node.js 24와 Google Chrome을 설치한 다음 명령 하나를 실행하세요. `claude-code`는 사용하는 어시스턴트로 바꾸세요.
 
 ```sh
-npx lineworks-mcp init cursor
+npx lineworks-mcp init claude-code
 ```
 
 이 명령은 패키지를 `~/.local/share/lineworks-mcp`에 설치하고 어시스턴트에 등록합니다. 이어서 LINE WORKS에 로그인할 브라우저 창을 열고, 컴퓨터에 로그인할 때 데몬이 시작되도록 설정한 뒤 연결을 확인합니다. 직접 해야 하는 일은 로그인뿐입니다. 끝나면 어시스턴트를 다시 여세요.
@@ -24,12 +24,12 @@ npx lineworks-mcp init cursor
 
 ## AI 어시스턴트에 연결하기
 
-Node.js 24를 설치한 다음 소스 코드의 루트 디렉터리에서 아래 명령을 실행하세요. 다음은 Cursor의 예입니다. 첫 번째 setup 명령은 변경 내용을 보여 주고, 두 번째 명령은 사용자 설정에 서버를 등록합니다. 등록 후 어시스턴트를 다시 여세요.
+Node.js 24를 설치한 다음 소스 코드의 루트 디렉터리에서 아래 명령을 실행하세요. 다음은 Claude Code의 예입니다. 첫 번째 setup 명령은 변경 내용을 보여 주고, 두 번째 명령은 사용자 설정에 서버를 등록합니다. 등록 후 어시스턴트를 다시 여세요.
 
 ```sh
 npm ci
-node bin/lineworks-mcp.mjs setup cursor --dry-run
-node bin/lineworks-mcp.mjs setup cursor
+node bin/lineworks-mcp.mjs setup claude-code --dry-run
+node bin/lineworks-mcp.mjs setup claude-code
 ```
 
 npm으로 설치할 수도 있습니다. `npm install -g lineworks-mcp`를 실행하세요. 그런 다음 이 페이지의 모든 명령에서 `node bin/lineworks-mcp.mjs` 대신 `lineworks-mcp`를 사용하세요.

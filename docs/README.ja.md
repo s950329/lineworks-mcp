@@ -10,10 +10,10 @@ lineworks-mcp は、自分のアカウントで既存の LINE WORKS トークル
 
 ## クイックスタート
 
-Node.js 24 と Google Chrome をインストールし、次のコマンドを 1 つ実行します。`cursor` は使用するアシスタントに置き換えてください。
+Node.js 24 と Google Chrome をインストールし、次のコマンドを 1 つ実行します。`claude-code` は使用するアシスタントに置き換えてください。
 
 ```sh
-npx lineworks-mcp init cursor
+npx lineworks-mcp init claude-code
 ```
 
 このコマンドはパッケージを `~/.local/share/lineworks-mcp` にインストールし、アシスタントに登録します。続いて LINE WORKS にサインインするためのブラウザウィンドウを開き、ログイン時にデーモンが起動するよう設定し、最後に接続を確認します。自分で行うのはサインインだけです。完了したらアシスタントを開き直してください。
@@ -24,12 +24,12 @@ npx lineworks-mcp init cursor
 
 ## AI アシスタントに登録する
 
-Node.js 24 をインストールし、ソースコードのルートで以下を実行します。この例は Cursor 用です。最初の setup コマンドで変更内容を確認し、次のコマンドでユーザー設定に登録します。登録後にアシスタントを開き直してください。
+Node.js 24 をインストールし、ソースコードのルートで以下を実行します。この例は Claude Code 用です。最初の setup コマンドで変更内容を確認し、次のコマンドでユーザー設定に登録します。登録後にアシスタントを開き直してください。
 
 ```sh
 npm ci
-node bin/lineworks-mcp.mjs setup cursor --dry-run
-node bin/lineworks-mcp.mjs setup cursor
+node bin/lineworks-mcp.mjs setup claude-code --dry-run
+node bin/lineworks-mcp.mjs setup claude-code
 ```
 
 npm からインストールすることもできます。`npm install -g lineworks-mcp` を実行してください。以降、このページのコマンドでは `node bin/lineworks-mcp.mjs` の代わりに `lineworks-mcp` を使います。
