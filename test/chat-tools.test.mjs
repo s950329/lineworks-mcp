@@ -32,3 +32,48 @@ test('chat tool calls retain daemon method names, argument defaults and response
   }
   assert.equal(tools.get('wait_for_new_messages').schema.safeParse({ timeout_sec: 301 }).success, false);
 });
+
+test('every tool tells the assistant what it does, how it behaves and what each input means', async () => {
+  const { spawn } = await import('node:child_process');
+  const { mkdtemp } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const home = await mkdtemp(join(tmpdir(), 'lw-tools-'));
+  const child = spawn(process.execPath, [new URL('../bin/lineworks-mcp.mjs', import.meta.url).pathname, 'serve'], {
+    env: { ...process.env, HOME: home, LW_STATE_DIR: join(home, 'state') }, stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  const send = message => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
+  const listed = new Promise((resolve, reject) => {
+    let buffer = '';
+    child.stdout.on('data', chunk => {
+      buffer += chunk;
+      for (const line of buffer.split('\n').slice(0, -1)) {
+        const message = JSON.parse(line);
+        if (message.id === 2) resolve(message.result.tools);
+      }
+      buffer = buffer.slice(buffer.lastIndexOf('\n') + 1);
+    });
+    child.on('exit', code => reject(new Error('Server exited with ' + code)));
+  });
+  send({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } });
+  send({ method: 'notifications/initialized' });
+  send({ id: 2, method: 'tools/list' });
+  try {
+    const tools = await listed;
+    assert.equal(tools.length, 13);
+    for (const tool of tools) {
+      assert.ok(tool.title, `Give ${tool.name} a title.`);
+      assert.ok(tool.description.length >= 80, `Describe what ${tool.name} returns and when to use it.`);
+      assert.equal(typeof tool.annotations?.readOnlyHint, 'boolean', `Set readOnlyHint for ${tool.name}.`);
+      assert.equal(typeof tool.annotations?.openWorldHint, 'boolean', `Set openWorldHint for ${tool.name}.`);
+      if (!tool.annotations.readOnlyHint) {
+        assert.equal(typeof tool.annotations.destructiveHint, 'boolean', `Set destructiveHint for ${tool.name}.`);
+      }
+      for (const [name, property] of Object.entries(tool.inputSchema.properties ?? {})) {
+        assert.ok(property.description, `Describe the ${name} input of ${tool.name}.`);
+      }
+    }
+  } finally {
+    child.kill();
+  }
+});
