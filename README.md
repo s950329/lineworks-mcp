@@ -4,9 +4,16 @@
 
 lineworks-mcp is an unofficial project for working in your existing LINE WORKS chats with your own account. You sign in once in a browser window. A local daemon then keeps the connection, stores messages on your computer and serves the chat tools to your AI assistant. An optional watcher forwards new messages from selected chats to a webhook.
 
-It is not made by or affiliated with LINE WORKS. It uses the same web endpoints as the LINE WORKS web client rather than a published API, so it can stop working when the service changes. Before connecting a work account, review the service terms and your organization's policy. [LINE WORKS terms](https://line-works.com/en/app/terms/)
+It is not made by or affiliated with LINE WORKS. It uses the same web endpoints as the LINE WORKS web client rather than a published API, so it can stop working when the service changes. Read the disclaimer below before connecting an account.
 
 Also listed on [Glama](https://glama.ai/mcp/servers/s950329/lineworks-mcp).
+
+## Disclaimer
+
+- LINE WORKS has not approved this project. Article 10 of the [LINE WORKS platform terms](https://line-works.com/terms/platform/) (in Japanese) restricts creating or distributing related services without permission, and collecting or extracting data from the platform. Using this project may be judged a breach of those terms.
+- Under Article 20, a breach can lead to suspension or termination, including the loss of stored data. This can affect your organization's whole contract, not only your account.
+- If your organization provides your account, get its administrator's permission first. Messages are stored on your computer, and anything the assistant reads is sent to the AI service you use.
+- The software is provided as is, without warranty, under the [MIT license](LICENSE). You are responsible for how you use it.
 
 ## Quick start
 
